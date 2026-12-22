@@ -60,6 +60,13 @@ Standard Linux components with tuned settings:
 
 My disk swap partition (used for hibernation) is machine-specific and not set up by the installer.
 
+## Extras (run by hand, not part of `install.sh`)
+
+| Script | What it does |
+|---|---|
+| `extras/nvidia-freeze-fix/install.sh` | Builds the NVIDIA modules with the freeze patch (driver 620.85.02 only) |
+| `extras/powerbi/install.sh` | Installs Power BI Desktop through the community `powerbi-linux` project |
+
 ## What's deliberately NOT included
 
 Personal files, documents, videos, images, browser data, SSH keys, paired devices (GSConnect), clipboard history, and personal app choices. `tools/export-dconf.py` is the allowlist-based exporter I use to refresh `dconf/` with those scrubbed out.
