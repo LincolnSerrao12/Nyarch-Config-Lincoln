@@ -1,0 +1,38 @@
+#!/bin/bash
+# Patches the GNOME Shell theme so GDM's login screen uses /usr/local/share/nyarch-boot/gdm-background.png.
+# Called by install-gdm.sh and by the pacman hook after every gnome-shell update.
+set -e
+GR=/usr/share/gnome-shell/gnome-shell-theme.gresource
+IMG=/usr/local/share/nyarch-boot/gdm-background.png
+[ -f "$IMG" ] || exit 0
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+python3 - "$GR" "$W" <<'EOF'
+import sys, os
+import gi; gi.require_version('Gio', '2.0'); from gi.repository import Gio
+gr, out = sys.argv[1:]
+r = Gio.Resource.load(gr); pre = '/org/gnome/shell/theme/'; files = []
+def walk(p):
+    for c in r.enumerate_children(p, 0):
+        if c.endswith('/'): walk(p + c)
+        else:
+            rel = (p + c)[len(pre):]; files.append(rel)
+            os.makedirs(os.path.dirname(os.path.join(out, rel)) or out, exist_ok=True)
+            open(os.path.join(out, rel), 'wb').write(r.lookup_data(p + c, 0).get_data())
+walk(pre)
+with open(os.path.join(out, 'theme.gresource.xml'), 'w') as x:
+    x.write('<?xml version="1.0" encoding="UTF-8"?>\n<gresources><gresource prefix="/org/gnome/shell/theme">\n')
+    x.writelines(f'<file>{f}</file>\n' for f in files)
+    x.write('</gresource></gresources>\n')
+EOF
+for css in "$W"/gnome-shell-dark.css "$W"/gnome-shell-light.css; do
+  [ -f "$css" ] || continue
+  sed -i '/NYARCH-GDM-BEGIN/,/NYARCH-GDM-END/d' "$css"
+  cat >> "$css" <<CSS
+/* NYARCH-GDM-BEGIN */
+#lockDialogGroup { background: #0a0618 url(file://$IMG); background-size: cover; background-repeat: no-repeat; background-position: center; }
+/* NYARCH-GDM-END */
+CSS
+done
+glib-compile-resources --sourcedir="$W" --target="$W/out.gresource" "$W/theme.gresource.xml"
+install -m644 "$W/out.gresource" "$GR"
+echo "GDM theme patched."

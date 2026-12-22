@@ -1,0 +1,4 @@
+input-remapper-git
+mergerfs
+protonplus
+rstudio-desktop-bin

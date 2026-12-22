@@ -4,10 +4,14 @@ import re, subprocess, sys, pathlib
 
 ROOTS = ["/org/gnome/shell/", "/org/gnome/desktop/interface/", "/org/gnome/desktop/background/",
          "/org/gnome/desktop/wm/preferences/", "/org/gnome/mutter/", "/com/",
-         "/org/gnome/desktop/wm/keybindings/", "/org/gnome/settings-daemon/plugins/media-keys/"]
+         "/org/gnome/desktop/wm/keybindings/", "/org/gnome/settings-daemon/plugins/media-keys/",
+         "/org/gnome/desktop/peripherals/", "/org/gnome/desktop/input-sources/", "/org/gnome/desktop/session/",
+         "/org/gnome/desktop/screensaver/", "/org/gnome/desktop/sound/", "/org/gnome/desktop/notifications/",
+         "/org/gnome/settings-daemon/plugins/power/", "/org/gnome/settings-daemon/plugins/color/"]
 DROP_SECTIONS = ("extensions/gsconnect", "extensions/live-lockscreen", "extensions/hanabi",
-                 "extensions/clipboard-indicator")   # pairing certs / device IDs / local paths / clipboard history
-DROP_KEYS = {"favorite-apps", "app-picker-layout", "last-selected-power-profile",
+                 "extensions/clipboard-indicator",
+                 "application/")   # pairing certs / device IDs / local paths / clipboard history
+DROP_KEYS = {"application-children", "night-light-last-coordinates", "theme-name", "app-picker-layout", "last-selected-power-profile",
              "welcome-dialog-last-shown-version", "check-cmd", "update-cmd", "name"}
 # Harmless keys to keep from otherwise dropped sections (the clipboard's own shortcut, not its history).
 KEEP_KEYS = {"extensions/clipboard-indicator": {"toggle-menu", "paste-on-select"}}

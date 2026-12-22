@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = gnome-shell
+
+[Action]
+Description = Re-applying Nyarch GDM login background...
+When = PostTransaction
+Exec = /usr/local/bin/nyarch-gdm-apply

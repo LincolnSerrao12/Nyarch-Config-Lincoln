@@ -1,0 +1,9 @@
+#!/bin/bash
+# Re-applies boot tweaks (menu cleanup + loading image). Run by pacman hook after grub/memtest/fwupd updates.
+set -e
+for f in 20_linux_xen 30_os-prober 31_efi_bootnext 35_fwupd 60_memtest86+; do
+  [ -e /etc/grub.d/$f ] && chmod -x /etc/grub.d/$f
+done
+perl -0pi /usr/local/share/nyarch-boot/patch10.pl /etc/grub.d/10_linux
+install -m644 /usr/local/share/nyarch-boot/nyarch-loading.png /boot/grub/nyarch-loading.png
+grub-mkconfig -o /boot/grub/grub.cfg

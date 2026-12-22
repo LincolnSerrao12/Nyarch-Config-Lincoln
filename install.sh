@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Nyarch-Config-Lincoln installer. Run on a fresh Nyarch install:  ./install.sh [--dry-run] [--no-packages] [--no-terminal] [--boot] [--memory] [--asus]
+# Nyarch-Config-Lincoln installer. Run on a fresh Nyarch install:  ./install.sh [--dry-run] [--no-packages] [--no-terminal] [--boot] [--memory] [--asus] [--apps]
 set -uo pipefail
 cd "$(dirname "$0")"
 
-DRY=0; PKGS=1; TERM_RICE=1; BOOT=0; MEMORY=0; ASUS=0
+DRY=0; PKGS=1; TERM_RICE=1; BOOT=0; MEMORY=0; ASUS=0; APPS=0
 for a in "$@"; do case "$a" in
-  --dry-run) DRY=1 ;; --no-packages) PKGS=0 ;; --no-terminal) TERM_RICE=0 ;; --boot) BOOT=1 ;; --memory) MEMORY=1 ;; --asus) ASUS=1 ;;
+  --dry-run) DRY=1 ;; --no-packages) PKGS=0 ;; --no-terminal) TERM_RICE=0 ;; --boot) BOOT=1 ;; --memory) MEMORY=1 ;; --asus) ASUS=1 ;; --apps) APPS=1 ;;
   -h|--help) sed -n '2p' "$0"; exit 0 ;; *) echo "unknown option: $a"; exit 1 ;; esac; done
 
 run() { if [ "$DRY" = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
@@ -131,6 +131,22 @@ if [ "$ASUS" = 1 ]; then
     run systemctl --user daemon-reload
     run systemctl --user enable kbd-mode-apply.service profile-osd.service
   fi
+fi
+
+if [ "$APPS" = 1 ]; then
+  say "My apps, VS Code extensions, Python environments and R packages"
+  while read -r p; do [ -z "$p" ] && continue; run sudo pacman -S --needed --noconfirm "$p"; done < packages/apps/pacman.txt
+  AUR=$(command -v yay || command -v paru || true)
+  [ -n "$AUR" ] && while read -r p; do [ -z "$p" ] && continue; run "$AUR" -S --needed --noconfirm "$p"; done < packages/apps/aur.txt
+  while read -r p; do [ -z "$p" ] && continue; run flatpak install -y --noninteractive flathub "$p"; done < packages/apps/flatpaks.txt
+  while read -r p; do [ -z "$p" ] && continue; run flatpak run com.visualstudio.code --install-extension "$p"; done < packages/apps/vscode-extensions.txt
+  if command -v uv >/dev/null; then
+    for v in jupyter torch; do
+      [ -d "$HOME/.venvs/$v" ] || run uv venv "$HOME/.venvs/$v" --python 3.14
+      run uv pip install -p "$HOME/.venvs/$v/bin/python" -r "packages/apps/python-$v.txt"
+    done
+  else echo "uv not found, skipping Python environments"; fi
+  command -v Rscript >/dev/null && run Rscript -e 'l <- Sys.getenv("R_LIBS_USER"); dir.create(l, recursive=TRUE, showWarnings=FALSE); install.packages(readLines("packages/apps/r.txt"), lib=l, repos="https://cloud.r-project.org")'
 fi
 
 if [ "$BOOT" = 1 ]; then

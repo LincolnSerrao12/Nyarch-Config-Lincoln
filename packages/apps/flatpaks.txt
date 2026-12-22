@@ -1,0 +1,10 @@
+com.brave.Browser
+com.discordapp.Discord
+com.google.ChromeDev
+com.heroicgameslauncher.hgl
+com.obsproject.Studio
+com.rtosta.zapzap
+com.rustdesk.RustDesk
+com.vysp3r.ProtonPlus
+org.onlyoffice.desktopeditors
+org.telegram.desktop

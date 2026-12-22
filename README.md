@@ -19,6 +19,7 @@ Then log out and back in. Existing settings are backed up to `~/.nyarch-config-b
 | `--no-terminal` | Skip the terminal rice |
 | `--memory` | Memory tuning (sudo, reboot after) |
 | `--asus` | ROG Control Center, Fn+F4 lighting, Fn+F5 pop-up (sudo) |
+| `--apps` | My apps, VS Code extensions, Python environments and R packages |
 | `--boot` | GRUB and Plymouth boot theme (sudo) |
 
 ## Highlights
@@ -33,6 +34,8 @@ Then log out and back in. Existing settings are backed up to `~/.nyarch-config-b
 - `extras/nvidia-freeze-fix/install.sh`: NVIDIA freeze patch (driver 620.85.02 only)
 - `extras/powerbi/install.sh`: Power BI Desktop through `powerbi-linux`
 - `sudo extras/security/install.sh`: ufw firewall, ClamAV antivirus and Quad9 encrypted DNS
+
+- `sudo bash extras/login-boot/install.sh`: login background, loading image and a shorter GRUB menu (hides other operating systems)
 
 ## If boot breaks after `--boot`
 
