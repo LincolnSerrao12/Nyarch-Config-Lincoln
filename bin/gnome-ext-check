@@ -1,0 +1,52 @@
+#!/bin/bash
+# Keeps GNOME extensions working across GNOME updates.
+#   gnome-ext-check pre      -> run by update-all before pacman: if the pending update
+#                               moves GNOME to a new major version, list extensions that
+#                               don't support it yet. Exit 1 = some don't (caller asks).
+#   gnome-ext-check login    -> run at login: notify about extensions that failed to load.
+#   gnome-ext-check updates  -> ask GNOME to fetch extension updates (applied next login).
+
+mode=${1:-pre}
+yellow=$'\e[33m'; green=$'\e[32m'; bold=$'\e[1m'; reset=$'\e[0m'
+
+case $mode in
+pre)
+	line=$(checkupdates 2>/dev/null | grep '^gnome-shell ')
+	[ -z "$line" ] && exit 0
+	cur=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
+	new=$(awk '{print $4}' <<<"$line" | grep -oE '^[0-9]+')
+	[ "$new" -le "$cur" ] 2>/dev/null && exit 0
+	echo "${bold}GNOME is going from $cur to $new. Checking your extensions...${reset}"
+	bad=0
+	for uuid in $(gsettings get org.gnome.shell enabled-extensions | tr -d "[]',"); do
+		[ -d "/usr/share/gnome-shell/extensions/$uuid" ] && continue   # shipped by a package
+		json=$(curl -sf --max-time 10 "https://extensions.gnome.org/extension-info/?uuid=$uuid&shell_version=$new")
+		if [ -z "$json" ]; then
+			echo "  ${yellow}?${reset} $uuid (not on extensions.gnome.org, check it yourself after the update)"
+		elif python3 -I -c "import json,sys;sys.exit(0 if sys.argv[1] in json.loads(sys.argv[2])['shell_version_map'] else 1)" "$new" "$json"; then
+			echo "  ${green}ok${reset} $uuid"
+		else
+			echo "  ${yellow}NOT READY${reset} $uuid"; bad=1
+		fi
+	done
+	exit $bad
+	;;
+login)
+	sleep 20
+	broken=()
+	for uuid in $(gnome-extensions list --enabled); do
+		state=$(gnome-extensions info "$uuid" | awk -F': ' '/State/{print $2}')
+		case $state in ERROR|"OUT OF DATE") broken+=("$uuid ($state)") ;; esac
+	done
+	if [ ${#broken[@]} -gt 0 ]; then
+		notify-send -u critical -i dialog-warning "Some GNOME extensions didn't load" \
+			"$(printf '%s\n' "${broken[@]}")
+Open Extension Manager to update or disable them."
+	fi
+	;;
+updates)
+	gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+		--method org.gnome.Shell.Extensions.CheckForUpdates >/dev/null 2>&1 &&
+		echo "Extension updates requested (they install at next login)."
+	;;
+esac

@@ -1,7 +1,16 @@
+btop
 catgirldownloader
+cava
+cmatrix
+fastfetch
+grml-zsh-config
+kitty
 nekoplay
 nyarchassistant
 nyarchcustomize
 nyarchscript
 nyarchtour
 nyarchwizard
+plymouth
+starship
+zsh

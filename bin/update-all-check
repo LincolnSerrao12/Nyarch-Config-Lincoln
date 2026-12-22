@@ -1,0 +1,13 @@
+#!/bin/bash
+# Lists every pending update (official repos, AUR, Flatpak) in the
+# "name old -> new" format the Arch Linux Updates Indicator expects.
+# Used as the indicator's check-cmd so its counter covers everything.
+
+/usr/bin/checkupdates 2>/dev/null
+
+command -v yay >/dev/null && yay -Qua 2>/dev/null
+
+flatpak remote-ls --updates --columns=application,version 2>/dev/null |
+	awk -F'\t' 'NF { v = ($2 == "" ? "new" : $2); print $1 " [flatpak] -> " v }'
+
+exit 0

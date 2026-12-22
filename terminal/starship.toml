@@ -1,0 +1,39 @@
+add_newline = false
+
+format = """
+$username$hostname$directory$git_branch$git_status
+$character"""
+
+[os]
+disabled = false
+format = "[$symbol ]($style)"
+
+[os.symbols]
+Arch = "󰣇"
+
+[username]
+show_always = false
+style_user = "bold purple"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = true
+style = "bold purple"
+format = " @ [$hostname]($style) "
+
+[directory]
+style = "bold cyan"
+truncation_length = 3
+format = "[$path]($style) "
+
+[git_branch]
+symbol = " "
+style = "bold purple"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bold red"
+
+[character]
+success_symbol = "[](bold cyan)"
+error_symbol = "[](bold red)"

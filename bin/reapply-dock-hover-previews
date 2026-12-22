@@ -1,0 +1,8 @@
+#!/bin/sh
+# Re-applies the hover window-preview patch to Dash to Dock after an extension update.
+D="$HOME/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com"
+grep -q "LOCAL PATCH (hover-previews)" "$D/appIcons.js" && { echo "Already patched."; exit 0; }
+cp "$D/appIcons.js" "$D/appIcons.js.orig"
+patch "$D/appIcons.js" < "$HOME/.local/share/dock-patches/dash-to-dock-hover-previews.patch" \
+  && echo "Patched. Log out and back in to load it." \
+  || { echo "Patch failed (extension changed too much)."; cp "$D/appIcons.js.orig" "$D/appIcons.js"; exit 1; }

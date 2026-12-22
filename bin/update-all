@@ -1,0 +1,151 @@
+#!/bin/bash
+# One-click full update: official repos, AUR, Flatpak, then re-checks local fixes.
+# Launched by the "Update now" button of the Arch Linux Updates Indicator.
+
+bold=$'\e[1m'; green=$'\e[32m'; red=$'\e[31m'; yellow=$'\e[33m'; reset=$'\e[0m'
+failed=()
+step() { echo; echo "${bold}==> $*${reset}"; }
+
+# --- Pick what to update -------------------------------------------------
+# "Choose" mode lists every pending update with all of them ticked; untick
+# anything that looks suspicious (e.g. an AUR package with a new maintainer)
+# and it is held back this run. Backup of the old script: update-all.bak-before-picker
+ignore_repo=(); ignore_aur=(); fp_pick=(); fp_skip=()
+step "Checking for updates"
+mapfile -t list < <(
+	checkupdates 2>/dev/null | awk '{print "repo     " $0}'
+	command -v yay >/dev/null && yay -Qua 2>/dev/null | awk '{print "AUR      " $0}'
+	command -v flatpak >/dev/null && flatpak remote-ls --updates --columns=application,version 2>/dev/null |
+		awk -F'\t' 'NF {print "flatpak  " $1 " -> " ($2 == "" ? "new" : $2)}'
+)
+if [ ${#list[@]} -eq 0 ]; then
+	echo "No package updates pending."
+elif command -v gum >/dev/null; then
+	echo "${#list[@]} updates pending."
+	mode=$(gum choose --header "How do you want to update?" "Update everything" "Choose what to update" "Cancel") || mode=Cancel
+	if [ "$mode" = Cancel ]; then echo "Nothing was updated."; read -rp "Press Enter to close"; exit 0; fi
+	if [ "$mode" = "Choose what to update" ]; then
+		picked=$(printf '%s\n' "${list[@]}" | gum choose --no-limit --selected='*' --height=25 \
+			--header "Space = untick/tick, Enter = confirm. Unticked = skipped this time.") ||
+			{ echo "Cancelled, nothing was updated."; read -rp "Press Enter to close"; exit 0; }
+		for line in "${list[@]}"; do
+			grep -qxF -- "$line" <<<"$picked" && keep=1 || keep=0
+			read -r kind name _ <<<"$line"
+			case $kind in
+				repo)    [ $keep -eq 0 ] && ignore_repo+=("$name") ;;
+				AUR)     [ $keep -eq 0 ] && ignore_aur+=("$name") ;;
+				flatpak) [ $keep -eq 1 ] && fp_pick+=("$name") || fp_skip+=("$name") ;;
+			esac
+		done
+		skipped=("${ignore_repo[@]}" "${ignore_aur[@]}" "${fp_skip[@]}")
+		[ ${#skipped[@]} -gt 0 ] && echo "${yellow}Skipping this time: ${skipped[*]}${reset}"
+		if [ ${#ignore_repo[@]} -gt 0 ]; then
+			echo "${yellow}Note: official repo packages are signed by Arch, and skipping them is a partial upgrade,${reset}"
+			echo "${yellow}which can break things that depend on them. Update them next time.${reset}"
+		fi
+	fi
+fi
+join() { local IFS=,; echo "$*"; }
+
+# Ask for the password once up front and keep sudo alive while we run.
+sudo -v || { echo "${red}sudo failed, nothing was updated.${reset}"; read -rp "Press Enter to close"; exit 1; }
+while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
+keepalive=$!
+trap 'kill $keepalive 2>/dev/null' EXIT
+
+skip_pacman=0
+step "Checking GNOME extension compatibility"
+if ! "$HOME/.local/bin/gnome-ext-check" pre; then
+	echo "${yellow}Some extensions don't support the new GNOME yet. Waiting a few days usually fixes this.${reset}"
+	read -rp "Update GNOME anyway? [y/N] " ans
+	[[ $ans == [yY]* ]] || skip_pacman=1
+else
+	echo "Nothing to worry about."
+fi
+
+if [ $skip_pacman -eq 1 ]; then
+	echo "${yellow}Skipping system packages this time (GNOME update held back).${reset}"
+	failed+=("pacman-held-back")
+else
+	# Snapshot before updates that can break the desktop, so you can roll back with Timeshift.
+	if checkupdates 2>/dev/null | grep -qE '^(gnome-shell|mutter|linux|linux-zen|nvidia[a-z0-9-]*|mesa) '; then
+		step "Timeshift snapshot (GNOME/kernel/driver update pending)"
+		sudo timeshift --create --comments "before update-all $(date +%F)" --tags O || failed+=("snapshot")
+	fi
+	step "System packages (pacman)"
+	if [ ${#ignore_repo[@]} -gt 0 ]; then
+		sudo pacman -Syu --ignore "$(join "${ignore_repo[@]}")" || failed+=("pacman")
+	else
+		sudo pacman -Syu || failed+=("pacman")
+	fi
+fi
+
+if command -v yay >/dev/null; then
+	step "AUR packages (yay)"
+	if [ ${#ignore_aur[@]} -gt 0 ]; then
+		yay -Sua --ignore "$(join "${ignore_aur[@]}")" || failed+=("AUR")
+	else
+		yay -Sua || failed+=("AUR")
+	fi
+fi
+
+if command -v flatpak >/dev/null; then
+	step "Flatpak apps and runtimes"
+	if [ ${#fp_skip[@]} -eq 0 ]; then
+		sudo flatpak update -y || failed+=("flatpak")
+	elif [ ${#fp_pick[@]} -gt 0 ]; then
+		sudo flatpak update -y "${fp_pick[@]}" || failed+=("flatpak")
+	else
+		echo "All Flatpak updates skipped."
+	fi
+	sudo flatpak uninstall --unused -y >/dev/null 2>&1
+fi
+
+step "GNOME extensions"
+"$HOME/.local/bin/gnome-ext-check" updates
+
+# Re-apply the Hanabi 8K/NVIDIA fix if an extension update removed it.
+step "Checking local fixes"
+renderer="$HOME/.local/share/gnome-shell/extensions/hanabi-extension@jeffshee.github.io/renderer/renderer.js"
+if [ -f "$renderer" ]; then
+	if grep -q 'GSK_RENDERER' "$renderer"; then
+		echo "Hanabi fix: present"
+	elif grep -q '^var gstVersion = Gst.version();' "$renderer"; then
+		sed -i 's|^var gstVersion = Gst.version();|// Force GTK GL renderer: Vulkan renderer crashes the NVIDIA driver on 8K videos.\nif (!GLib.getenv("GSK_RENDERER"))\n  GLib.setenv("GSK_RENDERER", "gl", true);\nvar gstVersion = Gst.version();|' "$renderer"
+		echo "${yellow}Hanabi fix: re-applied (Hanabi was updated)${reset}"
+	else
+		echo "${yellow}Hanabi fix: missing and renderer.js changed shape, re-apply it by hand${reset}"
+		failed+=("hanabi-fix")
+	fi
+fi
+# Hanabi enable/disable timer race fix (extension.js). Without it a quick
+# disable/enable (e.g. Material You reloading the theme) leaves the live
+# wallpaper invisible until relogin. Backup: extension.js.pre-enable-race
+hext="$HOME/.local/share/gnome-shell/extensions/hanabi-extension@jeffshee.github.io/extension.js"
+if [ -f "$hext" ] && ! grep -q 'innerEnableTimeoutId' "$hext"; then
+	echo "${yellow}Hanabi enable-race fix: missing (Hanabi was updated), re-apply it${reset}"
+	failed+=("hanabi-enable-race-fix")
+fi
+
+# Blur my Shell fix: the blurred live wallpaper behind the app grid froze while
+# screen recording. Backups: *.pre-screencast-freeze next to the patched files.
+bms="$HOME/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/effects/blur/dual_kawase_blur.js"
+if [ -f "$bms" ] && ! grep -q '_bmsDirtySinceViewPaint' "$bms"; then
+	echo "${yellow}Blur my Shell recording-freeze fix: missing (Blur my Shell was updated), re-apply it${reset}"
+	failed+=("blur-my-shell-recording-fix")
+fi
+
+echo
+if [ ${#failed[@]} -eq 0 ]; then
+	echo "${green}${bold}Everything is up to date.${reset}"
+else
+	echo "${red}${bold}These steps had problems: ${failed[*]}${reset} (scroll up for details)"
+fi
+
+# A new kernel/NVIDIA module means the running one no longer has its modules installed.
+if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+	echo "${yellow}${bold}The kernel was updated: reboot to finish (NVIDIA driver too).${reset}"
+fi
+
+echo
+read -rp "Press Enter to close"

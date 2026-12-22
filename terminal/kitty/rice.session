@@ -1,0 +1,30 @@
+# Busy sapphire rice - 6 panes
+#  +--------------+--------------+
+#  |  fastfetch   |    clock     |
+#  +--------------+--------------+
+#  |  cava bars   |              |
+#  +-------+------+    btop      |
+#  |matrix | pipes|   (graphs)   |
+#  +-------+------+--------------+
+# Splits always apply to the active pane, so focus_matching_window is used
+# to pick which pane gets split next (--next-to doesn't work in sessions).
+# FASTFETCH_SHOWN=1 stops ~/.bashrc from re-running fastfetch in every pane.
+# Any missing program shows its install command instead of an empty pane.
+new_tab rice
+layout splits
+cd ~
+
+launch --title info --env FASTFETCH_SHOWN=1 bash -c 'clear; fastfetch; exec bash'
+
+# right column: clock on top, btop below
+launch --location=vsplit --bias=45 --title clock --env FASTFETCH_SHOWN=1 sh -c 'exec python3 "$HOME/.config/kitty/bigclock.py"'
+launch --location=hsplit --bias=72 --title monitor --env FASTFETCH_SHOWN=1 sh -c 'command -v btop >/dev/null && exec btop || { echo "Missing - run: sudo pacman -S btop"; exec bash; }'
+
+# left column: split the info pane downwards
+focus_matching_window title:^info$
+launch --location=hsplit --bias=60 --title visualizer --env FASTFETCH_SHOWN=1 sh -c 'command -v cava >/dev/null && exec cava || { echo "Missing - run: sudo pacman -S cava"; exec bash; }'
+launch --location=hsplit --bias=50 --title matrix --env FASTFETCH_SHOWN=1 sh -c 'command -v cmatrix >/dev/null && exec cmatrix -b -u 5 -C blue || { echo "Missing - run: sudo pacman -S cmatrix"; exec bash; }'
+launch --location=vsplit --bias=50 --title pipes --env FASTFETCH_SHOWN=1 sh -c 'command -v pipes.sh >/dev/null && exec pipes.sh -p 3 -t 0 -c 4 -c 6 -c 7 -r 0 || { echo "Missing - run: yay -S pipes.sh"; exec bash; }'
+
+# leave the keyboard on the info pane
+focus_matching_window title:^info$

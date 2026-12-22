@@ -1,0 +1,10 @@
+W = Window.GetWidth(); H = Window.GetHeight();
+bg = Sprite(Image("background.png").Scale(W, H)); bg.SetZ(-100);
+bw = Math.Int(W * 0.3); bx = Math.Int((W - bw) / 2); by = Math.Int(H * 0.31);
+track = Sprite(Image("track.png").Scale(bw, 6)); track.SetPosition(bx, by, 1);
+bar_img = Image("bar.png"); bar = Sprite(); bar.SetPosition(bx, by, 2);
+fun progress_cb(duration, progress) {
+  w = Math.Int(bw * progress); if (w < 1) w = 1;
+  bar.SetImage(bar_img.Scale(w, 6));
+}
+Plymouth.SetBootProgressFunction(progress_cb);
