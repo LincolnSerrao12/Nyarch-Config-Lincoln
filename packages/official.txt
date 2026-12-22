@@ -5,6 +5,7 @@ cmatrix
 fastfetch
 grml-zsh-config
 kitty
+komikku
 nekoplay
 nyarchassistant
 nyarchcustomize
