@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.windows-style-show-desktop" path="/org/gnome/shell/extensions/windows-style-show-desktop/">
+    <key name="swipe-threshold" type="d">
+      <default>120.0</default>
+      <summary>How far (touchpad units) a 3-finger swipe down must travel</summary>
+    </key>
+  </schema>
+</schemalist>

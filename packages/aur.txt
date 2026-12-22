@@ -1,0 +1,5 @@
+gnome-terminal-transparency
+mpvpaper
+pipes.sh
+python-pywal
+tty-clock

@@ -1,0 +1,6 @@
+{
+  "uuid": "dock-hover-fx@lincoln",
+  "name": "Dock Hover FX",
+  "description": "Gives Dash to Dock icons a 3D hover effect: the icon lifts, grows, gets a solid extruded side and a soft glow in its own colours. Works alongside Dash to Dock without changing its files.",
+  "shell-version": ["49", "50", "51"]
+}

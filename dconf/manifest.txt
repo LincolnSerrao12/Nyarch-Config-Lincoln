@@ -1,0 +1,6 @@
+org.gnome.shell.ini|/org/gnome/shell/
+org.gnome.desktop.interface.ini|/org/gnome/desktop/interface/
+org.gnome.desktop.background.ini|/org/gnome/desktop/background/
+org.gnome.desktop.wm.preferences.ini|/org/gnome/desktop/wm/preferences/
+org.gnome.mutter.ini|/org/gnome/mutter/
+com.ini|/com/

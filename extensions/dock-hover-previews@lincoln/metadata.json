@@ -1,0 +1,6 @@
+{
+  "uuid": "dock-hover-previews@lincoln",
+  "name": "Dock Hover Previews",
+  "description": "Shows Dash to Dock's window previews when you hover over a running app's icon, like a Windows taskbar. Reuses Dash to Dock's own preview popup without changing its files; clicking icons keeps working as before.",
+  "shell-version": ["49", "50", "51"]
+}

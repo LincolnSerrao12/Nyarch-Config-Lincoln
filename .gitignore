@@ -1,0 +1,6 @@
+__pycache__/
+*.bak*
+*.log
+*.mp4
+*.pem
+*.key

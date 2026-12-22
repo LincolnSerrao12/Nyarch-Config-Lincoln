@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.app-opacity" path="/org/gnome/shell/extensions/app-opacity/">
+    <key name="opacity-up" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;equal']</default><summary>More opaque</summary></key>
+    <key name="opacity-down" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;minus']</default><summary>More transparent</summary></key>
+    <key name="opacity-reset" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;0']</default><summary>Reset to app default</summary></key>
+    <key name="step" type="i"><default>5</default><summary>Step in percent</summary></key>
+    <key name="minimum" type="i"><default>10</default><summary>Lowest opacity in percent</summary></key>
+    <key name="levels" type="s"><default>'{}'</default><summary>Saved opacity per app (JSON: app id -> percent)</summary></key>
+    <key name="kitty-default" type="i"><default>55</default><summary>kitty background_opacity from kitty.conf, in percent</summary></key>
+    <key name="key-colors" type="s"><default>'{"com.visualstudio.code.desktop":"#002451"}'</default><summary>Apps whose background colour (JSON: app id -> #rrggbb) is made transparent while text stays opaque, like kitty</summary></key>
+  </schema>
+</schemalist>

@@ -1,0 +1,174 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+// One set of shortcuts for the transparency of whatever app is focused:
+//   Ctrl+Alt+=  more opaque     Ctrl+Alt+-  more transparent     Ctrl+Alt+0  reset
+// The level is remembered per app and applied to its new windows.
+//  - kitty: real background opacity over kitty remote control (text stays crisp).
+//  - everything else (VS Code, Console, ...): the window's surface opacity. Blur my
+//    Shell's blur actor is left alone, so whitelisted apps keep the blur behind them.
+
+const BMS_BLUR_ACTOR = 'bms-application-blurred-widget';
+
+export default class AppOpacity extends Extension {
+    enable() {
+        this._settings = this.getSettings();
+        this._tracker = Shell.WindowTracker.get_default();
+        this._timeouts = new Set();
+        try {
+            this._levels = JSON.parse(this._settings.get_string('levels'));
+        } catch {
+            this._levels = {};
+        }
+
+        for (const [name, step] of [['opacity-up', 1], ['opacity-down', -1], ['opacity-reset', 0]]) {
+            Main.wm.addKeybinding(name, this._settings, Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL, () => this._change(step));
+        }
+
+        global.window_manager.connectObject('map', (_wm, actor) => this._setup(actor, true), this);
+        for (const actor of global.get_window_actors())
+            this._setup(actor, false);
+    }
+
+    disable() {
+        for (const name of ['opacity-up', 'opacity-down', 'opacity-reset'])
+            Main.wm.removeKeybinding(name);
+        global.window_manager.disconnectObject(this);
+        for (const id of this._timeouts)
+            GLib.source_remove(id);
+        this._timeouts = null;
+        for (const actor of global.get_window_actors()) {
+            actor.disconnectObject(this);
+            if (actor._appOpacityTouched)
+                this._setSurfaceOpacity(actor, 100);
+            delete actor._appOpacityTouched;
+        }
+        this._settings = null;
+        this._tracker = null;
+        this._levels = null;
+    }
+
+    _appKey(win) {
+        const app = this._tracker.get_window_app(win);
+        return app?.get_id() || win.get_wm_class() || null;
+    }
+
+    _isKitty(win) {
+        return (win.get_wm_class() || '').toLowerCase() === 'kitty';
+    }
+
+    _appName(win) {
+        return this._tracker.get_window_app(win)?.get_name() || win.get_wm_class() || 'Window';
+    }
+
+    _default(win) {
+        return this._isKitty(win) ? this._settings.get_int('kitty-default') : 100;
+    }
+
+    _level(win) {
+        const key = this._appKey(win);
+        return key && key in this._levels ? this._levels[key] : this._default(win);
+    }
+
+    _setup(actor, isNew) {
+        const win = actor.meta_window;
+        if (!win || win.get_window_type() !== Meta.WindowType.NORMAL)
+            return;
+        // Surfaces can be replaced while a window lives: re-apply to new children.
+        actor.connectObject('child-added', (_a, child) => {
+            if (child.name !== BMS_BLUR_ACTOR && !this._isKitty(win) && actor._appOpacityTouched)
+                child.opacity = Math.round(this._level(win) * 2.55);
+        }, this);
+        const level = this._level(win);
+        if (level !== this._default(win) || (!this._isKitty(win) && level !== 100))
+            this._apply(win, level, isNew ? 12 : 1);
+    }
+
+    _change(step) {
+        const win = global.display.focus_window;
+        if (!win)
+            return;
+        const key = this._appKey(win);
+        if (!key)
+            return;
+        const s = this._settings.get_int('step');
+        const min = this._settings.get_int('minimum');
+        let level = step === 0 ? this._default(win) : this._level(win) + step * s;
+        level = Math.max(min, Math.min(100, Math.round(level / s) * s));
+
+        if (level === this._default(win))
+            delete this._levels[key];
+        else
+            this._levels[key] = level;
+        this._settings.set_string('levels', JSON.stringify(this._levels));
+
+        // Every window of the same app follows.
+        for (const actor of global.get_window_actors()) {
+            if (actor.meta_window && this._appKey(actor.meta_window) === key)
+                this._apply(actor.meta_window, level, 1);
+        }
+        this._osd(`${this._appName(win)}: ${level}%`, level / 100);
+    }
+
+    _apply(win, level, tries) {
+        if (this._isKitty(win))
+            this._kitty(win.get_pid(), level, tries);
+        else
+            this._setSurfaceOpacity(win.get_compositor_private(), level);
+    }
+
+    _setSurfaceOpacity(actor, level) {
+        if (!actor)
+            return;
+        const value = Math.round(level * 2.55);
+        for (const child of actor.get_children()) {
+            if (child.name !== BMS_BLUR_ACTOR)
+                child.opacity = value;
+        }
+        actor._appOpacityTouched = level !== 100;
+    }
+
+    // kitty listens on $XDG_RUNTIME_DIR/kitty-<pid> (see kitty.conf). A new window's socket
+    // may not be up yet, so retry a few times.
+    _kitty(pid, level, tries) {
+        if (pid <= 0)
+            return;
+        const socket = `unix:${GLib.get_user_runtime_dir()}/kitty-${pid}`;
+        const argv = ['kitty', '@', '--to', socket,
+            'set-background-opacity', '--all', (level / 100).toFixed(2)];
+        try {
+            const proc = Gio.Subprocess.new(argv,
+                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE);
+            proc.wait_check_async(null, (p, res) => {
+                let ok = false;
+                try {
+                    ok = p.wait_check_finish(res);
+                } catch {}
+                if (!ok && tries > 1 && this._timeouts) {
+                    const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+                        this._timeouts?.delete(id);
+                        this._kitty(pid, level, tries - 1);
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    this._timeouts.add(id);
+                }
+            });
+        } catch (e) {
+            console.warn(`app-opacity: kitty remote control failed: ${e.message}`);
+        }
+    }
+
+    _osd(label, fraction) {
+        const icon = Gio.ThemedIcon.new('weather-clear-night-symbolic');
+        const osd = Main.osdWindowManager;
+        if (osd.showAll)
+            osd.showAll(icon, label, fraction, 1);
+        else
+            osd.show(-1, icon, label, fraction, 1);
+    }
+}

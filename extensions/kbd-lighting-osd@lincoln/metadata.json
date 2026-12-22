@@ -1,0 +1,6 @@
+{
+  "uuid": "kbd-lighting-osd@lincoln",
+  "name": "Keyboard Lighting OSD",
+  "description": "Lets ~/.local/lib/asus-gnome/kbd-mode.sh show GNOME's own on-screen display (the volume/brightness pill) instead of a notification. D-Bus: org.gnome.Shell /org/lincoln/KbdOsd org.lincoln.KbdOsd.Show(icon, label).",
+  "shell-version": ["49", "50", "51"]
+}

@@ -1,0 +1,7 @@
+{
+  "uuid": "app-opacity@lincoln",
+  "name": "App Opacity",
+  "description": "Ctrl+Alt+= / Ctrl+Alt+- / Ctrl+Alt+0 change the transparency of the focused app (VS Code, Console, kitty, anything), remembered per app. kitty gets real background opacity so text stays crisp.",
+  "shell-version": ["49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.app-opacity"
+}

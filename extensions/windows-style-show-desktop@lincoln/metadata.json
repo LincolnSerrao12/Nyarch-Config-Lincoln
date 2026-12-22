@@ -1,0 +1,7 @@
+{
+  "uuid": "windows-style-show-desktop@lincoln",
+  "name": "Windows-style Touchpad Gestures",
+  "description": "Windows 11 touchpad gestures: 3-finger left/right = window switcher (Alt+Tab), 3 or 4-finger down = show desktop (Super+D). 3/4-finger up (overview) and 4-finger left/right (workspaces) are left to GNOME.",
+  "shell-version": ["49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.windows-style-show-desktop"
+}
