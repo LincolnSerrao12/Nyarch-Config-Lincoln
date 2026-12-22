@@ -1,0 +1,55 @@
+#!/bin/sh
+# vscode-bg - put a background image in the Flatpak VS Code (com.visualstudio.code).
+#
+#   sudo vscode-bg /path/to/image.png [opacity]   set image (opacity 0.0-1.0, default 0.15)
+#   sudo vscode-bg --remove                        put VS Code back to normal
+#
+# Appends a small CSS block to VS Code's workbench CSS and copies the image next
+# to it. A Flatpak update replaces those files, so re-run this after updating.
+# VS Code may then say the installation "appears to be corrupt" - that is just
+# the changed checksum; choose "Don't show again".
+set -e
+
+W=/var/lib/flatpak/app/com.visualstudio.code/current/active/files/extra/vscode/resources/app/out/vs/workbench
+CSS="$W/workbench.desktop.main.css"
+START='/* vscode-bg start */'
+END='/* vscode-bg end */'
+
+[ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo $0 $*"; exit 1; }
+[ -f "$CSS" ] || { echo "VS Code Flatpak CSS not found: $CSS"; exit 1; }
+
+# drop any block this script added before, and the old image
+sed -i "\|^/\* vscode-bg start \*/\$|,\|^/\* vscode-bg end \*/\$|d" "$CSS"
+rm -f "$W"/vscode-bg.*
+
+if [ "$1" = "--remove" ]; then
+    echo "Background removed. Restart VS Code."
+    exit 0
+fi
+
+IMG="$1"
+OPACITY="${2:-0.15}"
+[ -f "$IMG" ] || { echo "Usage: sudo $0 /path/to/image [opacity 0.0-1.0]"; exit 1; }
+case "$OPACITY" in
+    0|1|0.*|1.0|.*) ;;
+    *) echo "Opacity must be between 0.0 and 1.0 (e.g. 0.15)"; exit 1 ;;
+esac
+
+EXT=$(printf '%s' "${IMG##*.}" | tr 'A-Z' 'a-z')
+install -m 644 "$IMG" "$W/vscode-bg.$EXT"
+
+cat >> "$CSS" <<EOF
+$START
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99999;
+    background: url("vscode-bg.$EXT") center / cover no-repeat;
+    opacity: $OPACITY;
+}
+$END
+EOF
+
+echo "Background set (opacity $OPACITY). Restart VS Code to see it."

@@ -1,1 +1,2 @@
 moe.nyarchlinux.updater
+com.visualstudio.code

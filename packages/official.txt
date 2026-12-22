@@ -15,3 +15,5 @@ nyarchwizard
 plymouth
 starship
 zsh
+resources
+mangohud

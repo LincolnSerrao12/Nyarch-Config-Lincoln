@@ -1,0 +1,19 @@
+#!/bin/bash
+# VS Code (flatpak) "Host zsh" terminal: runs zsh on the host in its own pty via `script`.
+# flatpak-spawn doesn't pass terminal resizes through, so the host pty kept its first size
+# and programs drew for the wrong width (garbled text, letters stuck at the right edge).
+# The loop below watches VS Code's pty (our stdin) and sends SIGWINCH to `script`
+# (= $$ after the exec), which then copies the new size to zsh's pty.
+# Installed 2026-11-28
+(
+    prev=""
+    while kill -0 $$ 2>/dev/null; do
+        cur=$(stty size <&3 2>/dev/null) || break
+        if [ "$cur" != "$prev" ]; then
+            prev=$cur
+            kill -WINCH $$ 2>/dev/null
+        fi
+        sleep 0.25
+    done
+) 3<&0 </dev/null >/dev/null 2>&1 &
+exec script --quiet --return --command "zsh -l" /dev/null

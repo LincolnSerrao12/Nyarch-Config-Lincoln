@@ -1,0 +1,30 @@
+#!/bin/sh
+# prime-auto: run a command on the NVIDIA dGPU (PRIME render offload) when it is
+# available, otherwise fall back to the integrated GPU untouched.
+# Usage: prime-auto <command> [args...]   (Steam: prime-auto %command%)
+
+if [ -d /proc/driver/nvidia/gpus ] && [ -n "$(ls -A /proc/driver/nvidia/gpus 2>/dev/null)" ] \
+   && [ -e /dev/nvidia0 ]; then
+    export __NV_PRIME_RENDER_OFFLOAD=1
+    export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+    export __GLX_VENDOR_LIBRARY_NAME=nvidia
+    export __VK_LAYER_NV_optimus=NVIDIA_only
+    export DXVK_FILTER_DEVICE_NAME=NVIDIA
+    export VKD3D_FILTER_DEVICE_NAME=NVIDIA
+    echo "[prime-auto] NVIDIA dGPU detected -> using dGPU" >&2
+else
+    unset __NV_PRIME_RENDER_OFFLOAD __NV_PRIME_RENDER_OFFLOAD_PROVIDER \
+          __GLX_VENDOR_LIBRARY_NAME __VK_LAYER_NV_optimus \
+          DXVK_FILTER_DEVICE_NAME VKD3D_FILTER_DEVICE_NAME
+    echo "[prime-auto] NVIDIA dGPU not available -> using iGPU" >&2
+fi
+# Genshin drops to its Windows anti-cheat driver (and quits) if its startup
+# config request takes over ~1s. An uncached lookup through encrypted DNS alone
+# takes ~0.7s, so keep that name cached for as long as the game session runs.
+if [ "$HEROIC_APP_NAME" = 41869934302e4b8cafac2d3c0e7c293d ]; then
+    ( while kill -0 $$ 2>/dev/null; do
+          getent ahosts dispatchosglobal.yuanshen.com
+          sleep 5
+      done ) >/dev/null 2>&1 &
+fi
+exec "$@"

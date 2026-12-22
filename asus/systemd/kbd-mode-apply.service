@@ -1,0 +1,11 @@
+[Unit]
+Description=Re-apply the saved keyboard lighting effect at login (keeps Fn+F4 in sync after a reboot)
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 3
+ExecStart=%h/.local/lib/asus-gnome/kbd-mode.sh apply
+
+[Install]
+WantedBy=graphical-session.target

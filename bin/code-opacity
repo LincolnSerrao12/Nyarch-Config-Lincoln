@@ -1,0 +1,30 @@
+#!/bin/sh
+# code-opacity - control VS Code window transparency (via the Blur my Shell extension).
+#
+#   code-opacity           show current opacity
+#   code-opacity up|down   step by 5%
+#   code-opacity 40        set to 40% (10-100; lower = more transparent)
+#
+# Shortcuts: Ctrl+Alt+= / Ctrl+Alt+-  (Super is taken by ArcMenu).
+# Note: Blur my Shell has ONE opacity for every app on its whitelist
+# (currently VS Code and kitty), so kitty follows this too.
+SCHEMA=org.gnome.shell.extensions.blur-my-shell.applications
+DIR="$HOME/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas"
+gs() { gsettings --schemadir "$DIR" "$@"; }
+
+cur=$(( ($(gs get $SCHEMA opacity) * 100 + 127) / 255 ))
+case "$1" in
+    "")   echo "VS Code opacity: $cur%"; exit 0 ;;
+    up)   new=$((cur + 5)) ;;
+    down) new=$((cur - 5)) ;;
+    *[!0-9]*) echo "Usage: code-opacity [up|down|10-100]"; exit 1 ;;
+    *)    new=$1 ;;
+esac
+[ "$new" -lt 10 ] && new=10
+[ "$new" -gt 100 ] && new=100
+
+gs set $SCHEMA opacity $(( new * 255 / 100 ))
+echo "VS Code opacity: $new%"
+notify-send -a "VS Code opacity" -h string:x-canonical-private-synchronous:code-opacity \
+    -t 1200 "VS Code opacity: $new%" 2>/dev/null
+exit 0

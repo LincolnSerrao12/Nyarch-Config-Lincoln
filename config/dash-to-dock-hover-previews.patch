@@ -1,0 +1,151 @@
+--- appIcons.js.orig	2026-11-28 20:47:56.403372013 +0530
++++ appIcons.js	2026-11-28 20:48:06.962642402 +0530
+@@ -233,6 +233,12 @@
+         this._previewMenuManager = null;
+         this._previewMenu = null;
+ 
++        // LOCAL PATCH (hover-previews): show window thumbnails on hover, like the Windows taskbar
++        this._hoverPreviewMenu = null;
++        this._hoverOpenId = 0;
++        this._hoverCloseId = 0;
++        this.connect('notify::hover', () => this._onHoverPreviewChanged());
++
+         // This requires GNOME 49
+         if (Clutter.ClickGesture) {
+             const doubleClickGesture = new Clutter.ClickGesture({nClicksRequired: 2});
+@@ -251,6 +257,10 @@
+     _onDestroy() {
+         super._onDestroy();
+ 
++        this._clearHoverPreviewTimers();
++        this._hoverPreviewMenu?.destroy();
++        this._hoverPreviewMenu = null;
++
+         delete this._menu;
+ 
+         this._doubleClickGesture?.cancel();
+@@ -451,6 +461,7 @@
+     }
+ 
+     popupMenu() {
++        this._closeHoverPreview();
+         this._removeMenuTimeout?.();
+         this.fake_release();
+         this._draggable.fakeRelease?.();
+@@ -517,6 +528,8 @@
+     }
+ 
+     _activate({button, modifiers, clickCount = 1}) {
++        this._closeHoverPreview();
++
+         // Only consider SHIFT and CONTROL as modifiers (exclude SUPER, CAPS-LOCK, etc.)
+         modifiers &= Clutter.ModifierType.SHIFT_MASK | Clutter.ModifierType.CONTROL_MASK;
+ 
+@@ -742,10 +755,107 @@
+ 
+     shouldShowTooltip() {
+         return super.shouldShowTooltip() && !this._previewMenu?.isOpen &&
++            !this._hoverPreviewMenu?.isOpen &&
+             !Docking.DockManager.settings.hideTooltip;
+     }
+ 
++    // LOCAL PATCH (hover-previews) start
++    _clearHoverPreviewTimers() {
++        if (this._hoverOpenId) {
++            GLib.source_remove(this._hoverOpenId);
++            this._hoverOpenId = 0;
++        }
++        if (this._hoverCloseId) {
++            GLib.source_remove(this._hoverCloseId);
++            this._hoverCloseId = 0;
++        }
++    }
++
++    _hoverPreviewPointerInside() {
++        return this.hover || !!this._hoverPreviewMenu?.actor.hover;
++    }
++
++    _onHoverPreviewChanged() {
++        if (this._hoverPreviewPointerInside()) {
++            if (this._hoverCloseId) {
++                GLib.source_remove(this._hoverCloseId);
++                this._hoverCloseId = 0;
++            }
++            if (!this._hoverPreviewMenu?.isOpen && !this._hoverOpenId) {
++                this._hoverOpenId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
++                    this._hoverOpenId = 0;
++                    this._openHoverPreview();
++                    return GLib.SOURCE_REMOVE;
++                });
++            }
++        } else {
++            if (this._hoverOpenId) {
++                GLib.source_remove(this._hoverOpenId);
++                this._hoverOpenId = 0;
++            }
++            if (this._hoverPreviewMenu?.isOpen && !this._hoverCloseId) {
++                this._hoverCloseId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
++                    this._hoverCloseId = 0;
++                    if (!this._hoverPreviewPointerInside())
++                        this._closeHoverPreview();
++                    return GLib.SOURCE_REMOVE;
++                });
++            }
++        }
++    }
++
++    _openHoverPreview() {
++        if (!this.hover || !this.mapped || this._menu?.isOpen || this._previewMenu?.isOpen)
++            return;
++        if (this.getInterestingWindows().length === 0)
++            return;
++
++        if (!this._hoverPreviewMenu) {
++            // Not added to a PopupMenuManager on purpose: no input grab, so
++            // the pointer can move freely between the icon and the thumbnails.
++            this._hoverPreviewMenu = new WindowPreview.WindowPreviewMenu(this);
++            this._hoverPreviewMenu.blockSourceEvents = false;
++            this._hoverPreviewMenu.actor.reactive = true;
++            this._hoverPreviewMenu.actor.track_hover = true;
++            this._hoverPreviewMenu.actor.connect('notify::hover', () =>
++                this._onHoverPreviewChanged());
++            this._hoverPreviewMenu.connect('open-state-changed', (_menu, isOpen) => {
++                if (!isOpen) {
++                    this.emit('menu-state-changed', false);
++                    this.emit('sync-tooltip');
++                }
++            });
++            const id = Main.overview.connect('hiding', () =>
++                this._hoverPreviewMenu?.close());
++            this._hoverPreviewMenu.actor.connect('destroy', () => {
++                Main.overview.disconnect(id);
++                this._hoverPreviewMenu = null;
++            });
++        }
++
++        // Only one hover preview at a time across the dock
++        if (DockAbstractAppIcon._activeHoverIcon &&
++            DockAbstractAppIcon._activeHoverIcon !== this)
++            DockAbstractAppIcon._activeHoverIcon._closeHoverPreview();
++        DockAbstractAppIcon._activeHoverIcon = this;
++
++        this.emit('menu-state-changed', true);
++        this._hoverPreviewMenu.popup();
++        global.stage.set_key_focus(null);
++        this.emit('sync-tooltip');
++    }
++
++    _closeHoverPreview() {
++        this._clearHoverPreviewTimers();
++        if (DockAbstractAppIcon._activeHoverIcon === this)
++            DockAbstractAppIcon._activeHoverIcon = null;
++        if (this._hoverPreviewMenu?.isOpen)
++            this._hoverPreviewMenu.close(BoxPointer.PopupAnimation.FULL);
++    }
++    // LOCAL PATCH (hover-previews) end
++
+     _windowPreviews() {
++        this._closeHoverPreview();
+         if (!this._previewMenu) {
+             this._previewMenuManager = new PopupMenu.PopupMenuManager(this);
+ 

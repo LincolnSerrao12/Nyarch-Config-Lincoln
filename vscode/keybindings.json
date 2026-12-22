@@ -1,0 +1,19 @@
+// Terminal copy/paste like kitty (copy_or_interrupt + paste_from_clipboard)
+[
+    {
+        // Ctrl+C copies when text is selected; with nothing selected it still stops the running command
+        "key": "ctrl+c",
+        "command": "workbench.action.terminal.copySelection",
+        "when": "terminalFocus && terminalTextSelected"
+    },
+    {
+        "key": "ctrl+v",
+        "command": "workbench.action.terminal.paste",
+        "when": "terminalFocus"
+    },
+    {
+        // New Jupyter notebook
+        "key": "ctrl+alt+n",
+        "command": "ipynb.newUntitledIpynb"
+    }
+]

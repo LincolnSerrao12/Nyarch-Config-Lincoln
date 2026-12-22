@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kitty Rice
+Comment=Kitty with system info, music visualizer and matrix
+Exec=kitty --session @HOME@/.config/kitty/rice.session
+Icon=kitty
+Terminal=false
+Categories=System;TerminalEmulator;

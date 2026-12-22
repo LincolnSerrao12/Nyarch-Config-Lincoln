@@ -1,0 +1,3 @@
+#!/bin/sh
+# VS Code (Flatpak) launcher
+exec flatpak run com.visualstudio.code "$@"

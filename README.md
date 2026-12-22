@@ -18,6 +18,8 @@ Then **log out and back in** so the extensions load.
 | `--dry-run` | Print every step, change nothing |
 | `--no-packages` | Skip pacman / AUR / Flatpak installs (looks and settings only) |
 | `--no-terminal` | Skip the terminal rice (kitty, fastfetch, starship, zsh...) |
+| `--memory` | **Opt-in.** Apply the memory management settings below (needs sudo, reboot afterwards) |
+| `--asus` | **Opt-in.** ASUS laptops: ROG Control Center, Fn+F4 lighting, Fn+F5 pop-up (needs sudo) |
 | `--boot` | **Opt-in.** Also install the GRUB + Plymouth boot theme (needs sudo, rebuilds initramfs and GRUB config) |
 
 Before changing anything the installer backs up your current dconf settings, extensions, themes and icons to `~/.nyarch-config-backup/<timestamp>/`.
@@ -35,7 +37,28 @@ Before changing anything the installer backs up your current dconf settings, ext
 | `dconf/` | GNOME settings: theme, dock, extension settings, fonts, cursor |
 | `terminal/` | kitty (incl. the 6-pane `rice.session`), fastfetch, starship, pywal, btop, cava, `.zshrc` |
 | `bin/` | Helper scripts: `update-all`, `gnome-theme-switcher`, `gnome-ext-check`, ... |
+| `SHORTCUTS.md` | All my keyboard shortcuts |
+| `system/` | Memory management files for `/etc` (`--memory`) |
+| `asus/` | Keyboard lighting and power mode scripts, their services, ROG Control Center and `asusd` settings (`--asus`) |
+| `vscode/`, `gtk/`, `config/` | VS Code settings and keys, transparent menus, MangoHud, window effects, autostart, dock hover patch |
 | `boot/` | GRUB theme (`ArchChan-anime`) and Plymouth splash (`nyarch-tech`) with their images |
+
+## Memory management (`--memory`)
+
+Standard Linux components with tuned settings:
+
+| Setting | Effect |
+|---|---|
+| zram, size = RAM, zstd, priority 100 | Idle memory is compressed in RAM before anything goes to disk |
+| `vm.swappiness=150`, `page-cluster=0` | Prefer moving idle app memory to zram, one page at a time |
+| `watermark_scale_factor=125`, `watermark_boost_factor=0` | Start reclaiming earlier and more evenly |
+| `dirty_ratio=10`, `dirty_background_ratio=5` | Write cached file changes to disk sooner |
+| `lru_gen/min_ttl_ms=1000` | Protect the last second of actively used memory, to reduce thrashing |
+| zswap off | Avoids compressing twice alongside zram |
+| `systemd-oomd` (swap 90%, user pressure 50% for 20s) | Kills the heaviest group of processes before the desktop hangs |
+| `kernel.sysrq=1` | Emergency keys (Alt+SysRq) if it freezes anyway |
+
+My disk swap partition (used for hibernation) is machine-specific and not set up by the installer.
 
 ## What's deliberately NOT included
 

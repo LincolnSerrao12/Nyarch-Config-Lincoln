@@ -1,0 +1,49 @@
+{
+    "workbench.colorTheme": "Tomorrow Night Blue",
+    "python.defaultInterpreterPath": "@HOME@/.venvs/jupyter/bin/python",
+    "jupyter.askForKernelRestart": false,
+    "terminal.integrated.profiles.linux": {
+        "Host bash": {
+            "path": "/usr/bin/flatpak-spawn",
+            "args": [
+                "--host",
+                "--env=TERM=xterm-256color",
+                "--env=COLORTERM=truecolor",
+                "--env=TERM_PROGRAM=vscode",
+                "bash",
+                "-l"
+            ]
+        },
+        "Host zsh": {
+            "path": "/usr/bin/flatpak-spawn",
+            "args": [
+                "--host",
+                "--env=TERM=xterm-256color",
+                "--env=COLORTERM=truecolor",
+                "--env=TERM_PROGRAM=vscode",
+                "@HOME@/.local/bin/vscode-host-shell"
+            ],
+            "icon": "terminal-linux"
+        }
+    },
+    "terminal.integrated.defaultProfile.linux": "Host zsh",
+    "terminal.integrated.env.linux": {
+        "PATH": "@HOME@/.local/bin:${env:PATH}"
+    },
+    "jupyter.kernels.excludePythonEnvironments": [
+        "@HOME@/.local/share/uv/python/cpython-3.10.22-linux-x86_64-gnu/bin/python",
+        "@HOME@/.local/share/uv/python/cpython-3.11.18-linux-x86_64-gnu/bin/python",
+        "@HOME@/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python",
+        "/usr/bin/python",
+        "/usr/bin/python3",
+        "@HOME@/.local/share/uv/python/cpython-3.14.10-linux-x86_64-gnu/bin/python",
+        "@HOME@/.local/share/uv/python/cpython-3.14-linux-x86_64-gnu/bin/python",
+        "@HOME@/.local/bin/python3.14"
+    ],
+    "terminal.integrated.splitCwd": "workspaceRoot",
+    "terminal.integrated.enablePersistentSessions": false,
+    "terminal.integrated.persistentSessionReviveProcess": "never",
+    "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font Mono', 'JetBrainsMono Nerd Font', monospace",
+    "terminal.integrated.enableImages": true,
+    "terminal.integrated.gpuAcceleration": "on"
+}

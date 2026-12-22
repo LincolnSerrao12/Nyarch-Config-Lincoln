@@ -1,0 +1,13 @@
+/* app-opacity@lincoln: right-click menus, popovers and tooltips in GTK 4 / libadwaita apps
+   at a fixed 10% background. Text stays opaque. Imported from gtk.css (the extension
+   re-adds the import when Material You rewrites gtk.css). */
+popover > contents,
+popover > arrow,
+popover.menu > contents,
+popover.menu > arrow {
+  background-color: alpha(@popover_bg_color, 0.10);
+}
+tooltip,
+tooltip.background {
+  background-color: alpha(@popover_bg_color, 0.10);
+}

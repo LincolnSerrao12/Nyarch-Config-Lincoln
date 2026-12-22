@@ -4,3 +4,5 @@ org.gnome.desktop.background.ini|/org/gnome/desktop/background/
 org.gnome.desktop.wm.preferences.ini|/org/gnome/desktop/wm/preferences/
 org.gnome.mutter.ini|/org/gnome/mutter/
 com.ini|/com/
+org.gnome.desktop.wm.keybindings.ini|/org/gnome/desktop/wm/keybindings/
+org.gnome.settings-daemon.plugins.media-keys.ini|/org/gnome/settings-daemon/plugins/media-keys/

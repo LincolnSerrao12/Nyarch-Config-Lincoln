@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=GNOME extension health check
+Exec=@HOME@/.local/bin/gnome-ext-check login
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
