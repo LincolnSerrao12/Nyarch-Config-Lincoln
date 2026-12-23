@@ -18,3 +18,4 @@ zsh
 resources
 mangohud
 gnome-shell-extensions
+ttf-jetbrains-mono-nerd

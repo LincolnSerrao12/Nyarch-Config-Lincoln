@@ -1,3 +1,4 @@
+uv
 ollama-cuda
 docker
 mysql-workbench
