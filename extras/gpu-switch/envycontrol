@@ -30,8 +30,13 @@ def read(name):
 
 
 def write(name, value):
-    """Set a firmware attribute and read it back. True if it now holds value."""
+    """Set a firmware attribute. True if the firmware accepted value."""
     try:
+        # The MUX reads as its old value until reboot: always write it, so a
+        # pending change is replaced, and do not judge it by reading it back.
+        if name == 'gpu_mux_mode':
+            node(name).write_text(f'{value}\n')
+            return True
         if read(name) != value:
             node(name).write_text(f'{value}\n')
         return read(name) == value
