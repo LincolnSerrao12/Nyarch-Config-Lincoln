@@ -17,3 +17,4 @@ starship
 zsh
 resources
 mangohud
+gnome-shell-extensions
