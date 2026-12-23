@@ -1,5 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 
 export const EXTENSION_ICON_FILE_NAME = '/img/icon.png';
@@ -73,6 +74,11 @@ function _execSwitch(profile, args, onComplete) {
     );
 
     proc.wait_async(null, () => {
+        // 126: password dialog dismissed
+        if (!proc.get_successful() && proc.get_exit_status() !== 126) {
+            Main.notify('GPU switch failed',
+                `Do not rely on ${profile} mode. Run: sudo envycontrol -s ${profile}`);
+        }
         if (typeof onComplete === 'function') {
             onComplete();
         }

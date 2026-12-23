@@ -33,6 +33,7 @@ Then log out and back in. Existing settings are backed up to `~/.nyarch-config-b
 
 - `extras/nvidia-freeze-fix/install.sh`: NVIDIA freeze patch (driver 620.85.02 only)
 - `extras/powerbi/install.sh`: Power BI Desktop through `powerbi-linux`
+- `sudo extras/gpu-switch/install.sh`: switches the display MUX with the GPU mode, so the screen stays on (ASUS)
 - `sudo extras/security/install.sh`: ufw firewall, ClamAV antivirus and Quad9 encrypted DNS
 
 - `sudo bash extras/login-boot/install.sh`: login background, loading image and a shorter GRUB menu (hides other operating systems)

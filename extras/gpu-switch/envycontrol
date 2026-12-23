@@ -1,0 +1,108 @@
+#!/usr/bin/python3 -I
+"""EnvyControl wrapper that moves the ASUS display MUX with the GPU mode,
+so the screen is always wired to a GPU that is powered on.
+"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REAL = '/usr/bin/envycontrol'
+ATTRS = Path('/sys/class/firmware-attributes/asus-armoury/attributes')
+LEGACY = Path('/sys/devices/platform/asus-nb-wmi')
+INTEGRATED_FILES = (Path('/etc/modprobe.d/blacklist-nvidia.conf'),
+                    Path('/etc/udev/rules.d/50-remove-nvidia.rules'))
+MUX = {'integrated': 1, 'hybrid': 1, 'nvidia': 0}
+
+
+def node(name):
+    for path in (ATTRS / name / 'current_value', LEGACY / name):
+        if path.exists():
+            return path
+    return None
+
+
+def read(name):
+    path = node(name)
+    return int(path.read_text()) if path else None
+
+
+def write(name, value):
+    """Set a firmware attribute and read it back. True if it now holds value."""
+    try:
+        if read(name) != value:
+            node(name).write_text(f'{value}\n')
+        return read(name) == value
+    except (OSError, ValueError) as error:
+        print(f'ERROR: could not set {name}={value}: {error}', file=sys.stderr)
+        return False
+
+
+def switch(mode, argv):
+    """Run the real switch. EnvyControl exits 0 on some failures, so check."""
+    done = subprocess.run([REAL, *argv], stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True)
+    print(done.stdout, end='', flush=True)
+    query = subprocess.run([REAL, '--query'], stdout=subprocess.PIPE, text=True)
+    return (done.returncode == 0 and query.stdout.strip() == mode
+            and 'rebuilding the initramfs' not in done.stdout.replace('Rebuilding', ''))
+
+
+def fail(message):
+    print(f'ERROR: {message}', file=sys.stderr)
+    return 1
+
+
+def guarded_switch(mode, argv):
+    if mode == 'integrated':
+        # MUX first, so the screen has left NVIDIA before it powers off.
+        if not write('gpu_mux_mode', 1):
+            return fail('display MUX did not move to the iGPU; nothing was switched')
+        if not switch(mode, argv):
+            return fail('EnvyControl failed; the screen is safe, try again before rebooting')
+    else:
+        if node('dgpu_disable') and not write('dgpu_disable', 0):
+            return fail('could not power the dGPU back on; nothing was switched')
+        # NVIDIA driver first, MUX second.
+        if not switch(mode, argv):
+            return fail('EnvyControl failed; display MUX left as it was')
+        if not write('gpu_mux_mode', MUX[mode]):
+            return fail(f'{mode} is configured but the display MUX did not change')
+    print('Display MUX set. Reboot to apply.')
+    return 0
+
+
+def rescue():
+    """At boot: use hybrid if the screen is on NVIDIA in integrated mode."""
+    if not any(path.exists() for path in INTEGRATED_FILES):
+        return 0
+    for _ in range(20):
+        if node('gpu_mux_mode'):
+            break
+        time.sleep(0.5)
+    if read('gpu_mux_mode') != 0:
+        return 0
+    print('Integrated mode with the MUX on NVIDIA: restoring hybrid mode')
+    write('dgpu_disable', 0) if node('dgpu_disable') else None
+    if not switch('hybrid', ['-s', 'hybrid']):
+        return fail('could not restore hybrid mode')
+    write('gpu_mux_mode', 1)
+    subprocess.run(['systemctl', '--no-block', 'reboot'])
+    return 0
+
+
+def main(argv):
+    if argv == ['--gpu-rescue']:
+        return rescue()
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument('-s', '--switch')
+    mode = parser.parse_known_args(argv)[0].switch
+    if mode not in MUX or os.geteuid() != 0 or not node('gpu_mux_mode'):
+        os.execv(REAL, [REAL, *argv])
+    return guarded_switch(mode, argv)
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

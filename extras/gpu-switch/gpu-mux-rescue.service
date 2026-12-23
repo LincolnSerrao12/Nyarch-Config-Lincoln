@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the display on a powered GPU
+ConditionPathExists=|/etc/modprobe.d/blacklist-nvidia.conf
+ConditionPathExists=|/etc/udev/rules.d/50-remove-nvidia.rules
+After=systemd-udev-trigger.service systemd-modules-load.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/envycontrol --gpu-rescue
+
+[Install]
+WantedBy=graphical.target
