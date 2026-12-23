@@ -1,0 +1,24 @@
+#!/bin/bash
+# Pause the Hanabi wallpaper while a listed game is running.
+games='(^|[\\/])(GenshinImpact|YuanShen|HTGame)\.exe'
+name=io.github.jeffshee.HanabiRenderer
+path=/io/github/jeffshee/HanabiRenderer
+
+call() { gdbus call --session --dest $name --object-path $path --method "$@" 2>/dev/null; }
+
+paused=0
+resume() { [ $paused = 1 ] && call $name.setPlay >/dev/null; paused=0; }
+trap 'resume; exit 0' TERM INT
+
+while true; do
+    if pgrep -f "$games" >/dev/null; then
+        paused=1
+        # Checked every time: a wallpaper change can start playback again.
+        case $(call org.freedesktop.DBus.Properties.Get $name isPlaying) in
+            *true*) call $name.setPause >/dev/null ;;
+        esac
+    else
+        resume
+    fi
+    sleep 3 & wait $!
+done

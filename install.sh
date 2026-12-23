@@ -95,6 +95,12 @@ copy config/environment.d/50-theming.conf ~/.config/environment.d/50-theming.con
 copy config/autostart/gnome-ext-check.desktop ~/.config/autostart/gnome-ext-check.desktop
 copy config/applications/kitty-rice.desktop ~/.local/share/applications/kitty-rice.desktop
 copy config/dash-to-dock-hover-previews.patch ~/.local/share/dock-patches/dash-to-dock-hover-previews.patch
+for f in config/flatpak-overrides/*; do copy "$f" "$HOME/.local/share/flatpak/overrides/${f##*/}"; done
+copy bin/hanabi-game-pause ~/.local/bin/hanabi-game-pause
+run chmod +x ~/.local/bin/hanabi-game-pause
+copy config/systemd/hanabi-game-pause.service ~/.config/systemd/user/hanabi-game-pause.service
+run systemctl --user daemon-reload
+run systemctl --user enable hanabi-game-pause.service
 
 if [ "$MEMORY" = 1 ]; then
   say "Memory management: zram, swappiness, systemd-oomd, anti-thrash (needs sudo)"

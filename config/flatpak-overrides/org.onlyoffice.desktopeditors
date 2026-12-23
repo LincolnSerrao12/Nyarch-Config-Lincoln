@@ -1,0 +1,2 @@
+[Environment]
+GST_PLUGIN_FEATURE_RANK=nvh264dec:NONE,nvh265dec:NONE,nvav1dec:NONE,nvvp9dec:NONE

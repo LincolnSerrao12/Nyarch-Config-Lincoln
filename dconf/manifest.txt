@@ -14,3 +14,4 @@ org.gnome.desktop.sound.ini|/org/gnome/desktop/sound/
 org.gnome.desktop.notifications.ini|/org/gnome/desktop/notifications/
 org.gnome.settings-daemon.plugins.power.ini|/org/gnome/settings-daemon/plugins/power/
 org.gnome.settings-daemon.plugins.color.ini|/org/gnome/settings-daemon/plugins/color/
+org.gnome.terminal.ini|/org/gnome/terminal/

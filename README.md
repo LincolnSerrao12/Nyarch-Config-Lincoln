@@ -26,13 +26,14 @@ Then log out and back in. Existing settings are backed up to `~/.nyarch-config-b
 
 - GNOME extensions (including my own `*@lincoln`), themes, icons and wallpaper
 - Kitty, fastfetch, starship and zsh terminal setup
+- Transparency for windows, menus and terminals
 - [Keyboard shortcuts](SHORTCUTS.md)
 - Memory tuning: zram, swappiness, anti-thrash and `systemd-oomd`
 
 ## Extras (run by hand)
 
 - `extras/nvidia-freeze-fix/install.sh`: NVIDIA freeze patch (driver 620.85.02 only)
-- `extras/powerbi/install.sh`: Power BI Desktop through `powerbi-linux`
+- `sh extras/powerbi/install.sh`: Power BI Desktop through `powerbi-linux`, fixes included; sign in with your own account
 - `sudo extras/gpu-switch/install.sh`: switches the display MUX with the GPU mode, so the screen stays on (ASUS)
 - `sudo extras/security/install.sh`: ufw firewall, ClamAV antivirus and Quad9 encrypted DNS
 

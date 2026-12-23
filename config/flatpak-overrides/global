@@ -1,0 +1,6 @@
+[Context]
+filesystems=xdg-config/gtk-3.0;xdg-config/gtk-4.0;xdg-data/icons:ro;xdg-data/themes:ro;~/.icons:ro;
+
+[Environment]
+XCURSOR_SIZE=24
+XCURSOR_THEME=Breeze-Navy
