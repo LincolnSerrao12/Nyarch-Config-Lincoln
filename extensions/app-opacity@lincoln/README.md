@@ -110,3 +110,6 @@ Then log out and back in (Wayland caches extension code).
 - The old `~/.local/bin/code-opacity` shortcuts were replaced by this extension.
 - The Blur my Shell applications opacity is set to 255, so it only blurs.
 - Debug: `journalctl --user -b -g app-opacity` / `journalctl -b /usr/bin/gnome-shell | grep -i app-opacity`
+
+## Change 2026-12-24: menus, popovers and tooltips at 70%
+Text was unreadable over light windows at 10%. GTK and Shell menus are now 0.70 (no text shadow on Shell menus); the dock stays at 10%.

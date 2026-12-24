@@ -85,7 +85,7 @@ copy() {
   run mkdir -p "$(dirname "$2")"; run cp "$1" "$2"
   [ "$DRY" = 1 ] || sed -i "s#@HOME@#$HOME#g" "$2"
 }
-copy gtk/transparent-menus.css ~/.config/gtk-3.0/transparent-menus.css
+copy gtk/transparent-menus-gtk3.css ~/.config/gtk-3.0/transparent-menus.css
 copy gtk/transparent-menus.css ~/.config/gtk-4.0/transparent-menus.css
 for f in keybindings.json settings.json; do copy "vscode/$f" "$HOME/.var/app/com.visualstudio.code/config/Code/User/$f"; done
 copy config/MangoHud.conf ~/.config/MangoHud/MangoHud.conf

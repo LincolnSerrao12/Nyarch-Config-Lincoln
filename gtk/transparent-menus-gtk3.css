@@ -1,0 +1,17 @@
+/* app-opacity@lincoln: right-click menus, popovers and tooltips in GTK 3 apps at a fixed
+   70% background, so text stays readable over light windows. Imported from gtk.css. */
+window.popup,
+window.popup.background,
+.csd.popup decoration {
+  background-color: transparent;
+}
+menu,
+.menu,
+.context-menu,
+popover,
+popover.background,
+tooltip,
+tooltip.background {
+  background-color: alpha(@popover_bg_color, 0.70);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
