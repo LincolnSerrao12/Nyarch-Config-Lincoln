@@ -10,3 +10,23 @@ tooltip.background {
   background-color: alpha(@popover_bg_color, 0.70);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
+
+/* App windows (GTK 4 / libadwaita): one flat background colour. The app-opacity extension
+   makes exactly that colour see-through, so text, icons and pictures stay solid. */
+window.background {
+  background-color: @window_bg_color;
+}
+/* inner panes are cleared so they show the window's colour */
+window.background headerbar,
+window.background actionbar > revealer > box,
+window.background .view,
+window.background textview > text,
+window.background textview > border,
+window.background listview,
+window.background gridview,
+window.background columnview,
+window.background .navigation-sidebar,
+window.background .sidebar-pane,
+window.background .content-pane {
+  background-color: transparent;
+}

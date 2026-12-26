@@ -15,8 +15,10 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 //  - apps listed in the key-colors setting (VS Code): only their theme's background
 //    colour turns see-through, by "colour to alpha" (the GIMP filter). Text and icons
 //    stay fully opaque, the way kitty's background_opacity works.
-//  - everything else (VS Code, Console, ...): the window's surface opacity. Blur my
-//    Shell's blur actor is left alone, so whitelisted apps keep the blur behind them.
+//  - GTK 4 / libadwaita apps: the same, but only pixels of exactly the window background
+//    colour (from gtk.css) turn see-through, so pictures and dim text stay solid.
+//  - anything else has no known background colour and is left solid: fading the whole
+//    window would fade its text.
 
 const BMS_BLUR_ACTOR = 'bms-application-blurred-widget';
 const DOCK_UUID = 'dash-to-dock@micxgx.gmail.com';
@@ -25,6 +27,10 @@ const DOCK_UUID = 'dash-to-dock@micxgx.gmail.com';
 const SMALL_LEVEL = 10;
 const GTK_IMPORT = '@import url("transparent-menus.css"); /* app-opacity@lincoln */';
 const KEY_EFFECT = 'app-opacity-colorkey';
+// GTK 4 / libadwaita apps: default background opacity (percent), and the background colour
+// used when gtk.css does not set one.
+const GTK_DEFAULT = 75;
+const ADWAITA_BG = '#222226';
 // GTK menus, popovers and tooltips (separate popup windows, which Blur my Shell does not
 // reach): a blurred, slightly darkened copy of what is behind them, so text stays readable
 // at the 10% background. Shell menus and the dock are blurred by Blur my Shell itself.
@@ -52,6 +58,16 @@ if (c.a > 0.0) {
 }
 `;
 
+// Only pixels that are the key colour (within a few 8-bit steps) show at `level`.
+const MATCH_CODE = `
+vec4 c = cogl_color_out;
+if (c.a > 0.0) {
+    vec3 d = abs(c.rgb / c.a - key);
+    float m = 1.0 - smoothstep(0.006, 0.016, max(d.r, max(d.g, d.b)));
+    cogl_color_out = c * (1.0 - m * (1.0 - level));
+}
+`;
+
 const ColorKeyEffect = GObject.registerClass(
 class ColorKeyEffect extends Clutter.ShaderEffect {
     vfunc_get_static_snippet() {
@@ -65,6 +81,13 @@ class ColorKeyEffect extends Clutter.ShaderEffect {
     }
 });
 
+const MatchEffect = GObject.registerClass(
+class MatchEffect extends ColorKeyEffect {
+    vfunc_get_static_snippet() {
+        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, KEY_DECL, MATCH_CODE);
+    }
+});
+
 function parseHex(hex) {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
     return m ? m.slice(1).map(x => parseInt(x, 16) / 255) : null;
@@ -75,6 +98,7 @@ export default class AppOpacity extends Extension {
         this._settings = this.getSettings();
         this._tracker = Shell.WindowTracker.get_default();
         this._timeouts = new Set();
+        this._gtkKeys = new Map();
         try {
             this._levels = JSON.parse(this._settings.get_string('levels'));
         } catch {
@@ -116,13 +140,12 @@ export default class AppOpacity extends Extension {
             actor.meta_window?.disconnectObject(this);
             actor._appOpacityBlur?.destroy();
             delete actor._appOpacityBlur;
-            if (actor._appOpacityTouched) {
-                this._setSurfaceOpacity(actor, 100);
+            if (actor._appOpacityTouched)
                 this._setColorKey(actor, null, 100);
-            }
             delete actor._appOpacityTouched;
             delete actor._appOpacityDamage;
         }
+        this._gtkKeys = null;
         this._settings = null;
         this._tracker = null;
         this._levels = null;
@@ -134,8 +157,31 @@ export default class AppOpacity extends Extension {
         this._monitors = null;
     }
 
+    // {rgb, Effect} for apps whose background colour is known, else null.
     _keyColor(win) {
-        return parseHex(this._keyColors[this._appKey(win)]);
+        const rgb = parseHex(this._keyColors[this._appKey(win)]);
+        return rgb ? {rgb, Effect: ColorKeyEffect} : this._gtkKey(win);
+    }
+
+    // Read once per process: an app keeps the colours gtk.css had when it started.
+    _gtkKey(win) {
+        const pid = win.get_pid();
+        if (!this._gtkKeys.has(pid)) {
+            const gtk4 = this._read(`/proc/${pid}/maps`).includes('libgtk-4.so');
+            const css = this._read(`${GLib.get_user_config_dir()}/gtk-4.0/gtk.css`);
+            const hex = /@define-color\s+window_bg_color\s+(#[0-9a-f]{6})/i.exec(css)?.[1];
+            this._gtkKeys.set(pid,
+                gtk4 ? {rgb: parseHex(hex ?? ADWAITA_BG), Effect: MatchEffect} : null);
+        }
+        return this._gtkKeys.get(pid);
+    }
+
+    _read(path) {
+        try {
+            return new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+        } catch {
+            return '';
+        }
     }
 
     _appKey(win) {
@@ -152,7 +198,9 @@ export default class AppOpacity extends Extension {
     }
 
     _default(win) {
-        return this._isKitty(win) ? this._settings.get_int('kitty-default') : 100;
+        if (this._isKitty(win))
+            return this._settings.get_int('kitty-default');
+        return this._keyColor(win)?.Effect === MatchEffect ? GTK_DEFAULT : 100;
     }
 
     _level(win) {
@@ -171,8 +219,6 @@ export default class AppOpacity extends Extension {
             const key = this._keyColor(win);
             if (key)
                 this._keyChild(child, key, this._level(win));
-            else
-                child.opacity = Math.round(this._level(win) * 2.55);
         }, this);
         const level = this._level(win);
         if (level !== this._default(win) || (!this._isKitty(win) && level !== 100))
@@ -290,6 +336,10 @@ export default class AppOpacity extends Extension {
         const key = this._appKey(win);
         if (!key)
             return;
+        if (!this._isKitty(win) && !this._keyColor(win)) {
+            this._osd(`${this._appName(win)}: stays solid`, 1);
+            return;
+        }
         const s = this._settings.get_int('step');
         const min = this._settings.get_int('minimum');
         let level = step === 0 ? this._default(win) : this._level(win) + step * s;
@@ -314,51 +364,39 @@ export default class AppOpacity extends Extension {
             this._kitty(win.get_pid(), level, tries);
         else if (this._keyColor(win))
             this._setColorKey(win.get_compositor_private(), this._keyColor(win), level);
-        else
-            this._setSurfaceOpacity(win.get_compositor_private(), level);
+
     }
 
-    _keyChild(child, rgb, level) {
+    _keyChild(child, key, level) {
         let effect = child.get_effect(KEY_EFFECT);
-        if (!rgb || level >= 100) {
+        if (!key || level >= 100) {
             if (effect)
                 child.remove_effect(effect);
             return;
         }
         if (!effect) {
-            effect = new ColorKeyEffect();
+            effect = new key.Effect();
             child.add_effect_with_name(KEY_EFFECT, effect);
         }
-        effect.setup(rgb, level);
+        effect.setup(key.rgb, level);
     }
 
-    _setColorKey(actor, rgb, level) {
+    _setColorKey(actor, key, level) {
         if (!actor)
             return;
         for (const child of actor.get_children()) {
             if (child.name !== BMS_BLUR_ACTOR)
-                this._keyChild(child, rgb, level);
+                this._keyChild(child, key, level);
         }
         // The effect renders the window offscreen and keeps that copy. When the app
         // redraws only part of itself (VS Code resizing its terminal), repaint the whole
         // copy, or old text and highlights stay on screen.
-        if (rgb && !actor._appOpacityDamage) {
+        if (key && !actor._appOpacityDamage) {
             actor._appOpacityDamage = true;
             actor.connectObject('damaged', () => {
                 for (const child of actor.get_children())
                     child.get_effect(KEY_EFFECT)?.queue_repaint();
             }, this);
-        }
-        actor._appOpacityTouched = level !== 100;
-    }
-
-    _setSurfaceOpacity(actor, level) {
-        if (!actor)
-            return;
-        const value = Math.round(level * 2.55);
-        for (const child of actor.get_children()) {
-            if (child.name !== BMS_BLUR_ACTOR)
-                child.opacity = value;
         }
         actor._appOpacityTouched = level !== 100;
     }
