@@ -75,8 +75,19 @@
 
 
 /* Update grid */
-.arch-updates-summary { font-weight: bold; padding-bottom: 6px; }
-.arch-updates-restart { font-size: 85%; color: #f6c453; padding-bottom: 6px; }
+.arch-updates-summary { spacing: 8px; margin-bottom: 8px; }
+.arch-updates-chip { spacing: 6px; padding: 4px 12px; border-radius: 99px; background-color: rgba(255, 255, 255, 0.1); }
+.arch-updates-chip-count { font-weight: bold; }
+.arch-updates-chip-name { font-size: 85%; color: rgba(255, 255, 255, 0.7); }
+.arch-updates-restart {
+	spacing: 8px;
+	padding: 8px 12px;
+	margin-bottom: 10px;
+	border-radius: 12px;
+	font-size: 85%;
+	color: #ffd98a;
+	background-color: rgba(246, 196, 83, 0.16);
+}
 .arch-updates-card {
 	width: 17em;
 	padding: 8px 10px;

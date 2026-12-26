@@ -70,6 +70,32 @@ function card(item, onClicked) {
     return button;
 }
 
+// One badge per source: its count, then its name.
+function summary(items) {
+    const row = new St.BoxLayout({style_class: 'arch-updates-summary'});
+    for (const [key, title] of Object.entries(SOURCES)) {
+        const count = items.filter(i => i.source === key).length;
+        if (!count)
+            continue;
+        const chip = new St.BoxLayout({style_class: 'arch-updates-chip'});
+        chip.add_child(new St.Label({text: `${count}`, style_class: 'arch-updates-chip-count',
+            y_align: Clutter.ActorAlign.CENTER}));
+        chip.add_child(new St.Label({text: title, style_class: 'arch-updates-chip-name',
+            y_align: Clutter.ActorAlign.CENTER}));
+        row.add_child(chip);
+    }
+    return row;
+}
+
+function restartNotice() {
+    const box = new St.BoxLayout({style_class: 'arch-updates-restart', x_expand: true});
+    box.add_child(new St.Icon({icon_name: 'dialog-warning-symbolic', icon_size: 16,
+        y_align: Clutter.ActorAlign.CENTER}));
+    box.add_child(new St.Label({text: 'Restart after updating: includes kernel, driver or core packages',
+        y_align: Clutter.ActorAlign.CENTER}));
+    return box;
+}
+
 export function buildGrid(container, lines, pacmanDir, onClicked) {
     container.destroy_all_children();
     const items = lines.map(parse).filter(Boolean);
@@ -81,17 +107,9 @@ export function buildGrid(container, lines, pacmanDir, onClicked) {
     // Updates with a logo first; the order is otherwise unchanged.
     items.sort((a, b) => !a.icon - !b.icon);
 
-    const counts = Object.entries(SOURCES)
-        .map(([key, title]) => [title, items.filter(i => i.source === key).length])
-        .filter(([, n]) => n > 0)
-        .map(([title, n]) => `${title}: ${n}`);
-    container.add_child(new St.Label({text: counts.join('   ·   '),
-        style_class: 'arch-updates-summary'}));
-    if (items.some(i => RE_RESTART.test(i.id))) {
-        container.add_child(new St.Label({
-            text: 'Includes kernel, driver or core updates: restart afterwards.',
-            style_class: 'arch-updates-restart'}));
-    }
+    container.add_child(summary(items));
+    if (items.some(i => RE_RESTART.test(i.id)))
+        container.add_child(restartNotice());
 
     const layout = new Clutter.GridLayout({column_homogeneous: true,
         column_spacing: 6, row_spacing: 6});
