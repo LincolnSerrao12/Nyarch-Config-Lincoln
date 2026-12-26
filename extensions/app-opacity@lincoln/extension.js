@@ -17,6 +17,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 //    stay fully opaque, the way kitty's background_opacity works.
 //  - GTK 4 / libadwaita apps: the same, but only pixels of exactly the window background
 //    colour (from gtk.css) turn see-through, so pictures and dim text stay solid.
+//  - top bar menus: with one open, the same shortcuts change the background of all of them.
 //  - anything else has no known background colour and is left solid: fading the whole
 //    window would fade its text.
 
@@ -27,6 +28,10 @@ const DOCK_UUID = 'dash-to-dock@micxgx.gmail.com';
 const SMALL_LEVEL = 10;
 const GTK_IMPORT = '@import url("transparent-menus.css"); /* app-opacity@lincoln */';
 const KEY_EFFECT = 'app-opacity-colorkey';
+// All top bar menus share one level, saved in the levels setting under this name.
+const TOP_BAR = 'shell:top-bar';
+const MENU_BG = '54, 54, 58'; // same colour as stylesheet.css
+const MENU_STYLE = /\s*background-color: [^;]*\/\* app-opacity \*\/;/g;
 // GTK 4 / libadwaita apps: default background opacity (percent), and the background colour
 // used when gtk.css does not set one.
 const GTK_DEFAULT = 75;
@@ -112,7 +117,7 @@ export default class AppOpacity extends Extension {
 
         for (const [name, step] of [['opacity-up', 1], ['opacity-down', -1], ['opacity-reset', 0]]) {
             Main.wm.addKeybinding(name, this._settings, Meta.KeyBindingFlags.NONE,
-                Shell.ActionMode.NORMAL, () => this._change(step));
+                Shell.ActionMode.NORMAL | Shell.ActionMode.POPUP, () => this._change(step));
         }
 
         global.window_manager.connectObject('map', (_wm, actor) => {
@@ -124,6 +129,11 @@ export default class AppOpacity extends Extension {
             this._blurPopup(actor);
         }
 
+        // Other extensions add their top bar items at any time.
+        for (const box of [Main.panel._leftBox, Main.panel._centerBox, Main.panel._rightBox])
+            box.connectObject('child-added', () => this._watchMenus(), this);
+        this._watchMenus();
+
         this._pinDock();
         this._watchGtkCss();
     }
@@ -132,6 +142,12 @@ export default class AppOpacity extends Extension {
         for (const name of ['opacity-up', 'opacity-down', 'opacity-reset'])
             Main.wm.removeKeybinding(name);
         global.window_manager.disconnectObject(this);
+        for (const box of [Main.panel._leftBox, Main.panel._centerBox, Main.panel._rightBox])
+            box.disconnectObject(this);
+        for (const menu of this._panelMenus()) {
+            menu.disconnectObject(this);
+            this._styleMenu(menu, undefined);
+        }
         for (const id of this._timeouts)
             GLib.source_remove(id);
         this._timeouts = null;
@@ -329,7 +345,62 @@ export default class AppOpacity extends Extension {
         }
     }
 
+    _panelMenus() {
+        return Object.values(Main.panel.statusArea).map(item => item.menu).filter(m => m?.box);
+    }
+
+    _watchMenus() {
+        for (const menu of this._panelMenus()) {
+            menu.disconnectObject(this);
+            menu.connectObject('open-state-changed', (_m, open) => {
+                if (open)
+                    this._styleMenu(menu, this._levels[TOP_BAR]);
+            }, this);
+            this._styleMenu(menu, this._levels[TOP_BAR]);
+        }
+    }
+
+    // Background only: text and icons stay opaque. No level: the theme's own look.
+    _styleMenu(menu, level) {
+        const old = menu.box.get_style() ?? '';
+        let style = old.replace(MENU_STYLE, '');
+        if (level !== undefined) {
+            if (style.trim() && !style.trimEnd().endsWith(';'))
+                style += ';';
+            style += ` background-color: rgba(${MENU_BG}, ${level / 100}) /* app-opacity */;`;
+        }
+        if (style !== old)
+            menu.box.set_style(style || null);
+    }
+
+    _changeMenus(menu, step) {
+        const s = this._settings.get_int('step');
+        const min = this._settings.get_int('minimum');
+        if (step === 0) {
+            delete this._levels[TOP_BAR];
+        } else {
+            const shown = menu.box.get_theme_node().get_background_color().alpha / 2.55;
+            const level = (this._levels[TOP_BAR] ?? shown) + step * s;
+            this._levels[TOP_BAR] = Math.max(min, Math.min(100, Math.round(level / s) * s));
+        }
+        this._settings.set_string('levels', JSON.stringify(this._levels));
+        for (const m of this._panelMenus())
+            this._styleMenu(m, this._levels[TOP_BAR]);
+        const level = this._levels[TOP_BAR];
+        if (level === undefined)
+            this._osd('Top bar menus: default', null);
+        else
+            this._osd(`Top bar menus: ${level}%`, level / 100);
+    }
+
     _change(step) {
+        const menu = this._panelMenus().find(m => m.isOpen);
+        if (menu) {
+            this._changeMenus(menu, step);
+            return;
+        }
+        if (Main.actionMode !== Shell.ActionMode.NORMAL)
+            return;
         const win = global.display.focus_window;
         if (!win)
             return;

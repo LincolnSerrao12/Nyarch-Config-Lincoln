@@ -12,7 +12,7 @@
 | Alt+Tab | Switch windows |
 | Print, Super+Shift+S | Screenshot tool |
 | Ctrl+Shift+Esc | Task manager (Resources) |
-| Ctrl+Alt+= / - / 0 | Background opacity up / down / reset (text stays solid) |
+| Ctrl+Alt+= / - / 0 | Background opacity up / down / reset (text stays solid). With a top bar menu open, changes all top bar menus |
 | Armoury Crate key | ROG Control Center |
 | Fn+F4 | Cycle keyboard lighting (`--asus`) |
 | Fn+F5 | Power mode, with on-screen pop-up (`--asus`) |

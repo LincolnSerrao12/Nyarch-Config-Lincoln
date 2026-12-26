@@ -114,3 +114,6 @@ Then log out and back in (Wayland caches extension code).
 
 ## Change 2026-12-24: menus, popovers and tooltips at 70%
 Text was unreadable over light windows at 10%. GTK and Shell menus are now 0.70 (no text shadow on Shell menus); the dock stays at 10%.
+
+## Change 2026-12-26: top bar menus are adjustable
+Open any top bar menu and press Ctrl+Alt+= / Ctrl+Alt+- (up to fully opaque), Ctrl+Alt+0 for the default. All top bar menus follow, and only the background changes.
