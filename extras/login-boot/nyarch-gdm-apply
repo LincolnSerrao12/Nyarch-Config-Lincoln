@@ -29,7 +29,7 @@ for css in "$W"/gnome-shell-dark.css "$W"/gnome-shell-light.css; do
   sed -i '/NYARCH-GDM-BEGIN/,/NYARCH-GDM-END/d' "$css"
   cat >> "$css" <<CSS
 /* NYARCH-GDM-BEGIN */
-#lockDialogGroup { background: #0a0618 url(file://$IMG); background-size: cover; background-repeat: no-repeat; background-position: center; }
+#lockDialogGroup { background: #0a0618 url(file://$IMG); background-size: contain; background-repeat: no-repeat; background-position: center; }
 /* NYARCH-GDM-END */
 CSS
 done
