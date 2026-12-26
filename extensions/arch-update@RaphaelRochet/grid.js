@@ -52,7 +52,8 @@ function label(text, styleClass, params = {}) {
 }
 
 function card(item, onClicked) {
-    const box = new St.BoxLayout({style_class: 'arch-updates-card-box'});
+    const box = new St.BoxLayout({style_class: 'arch-updates-card-box',
+        x_expand: true, x_align: Clutter.ActorAlign.START});
     if (item.icon) {
         box.add_child(new St.Icon({gicon: item.icon, icon_size: 32,
             y_align: Clutter.ActorAlign.CENTER}));
@@ -77,6 +78,8 @@ export function buildGrid(container, lines, pacmanDir, onClicked) {
         item.icon = findIcon(item, app);
         item.name = item.source === 'flatpak' && app ? app.get_name() : item.id;
     }
+    // Updates with a logo first; the order is otherwise unchanged.
+    items.sort((a, b) => !a.icon - !b.icon);
 
     const counts = Object.entries(SOURCES)
         .map(([key, title]) => [title, items.filter(i => i.source === key).length])

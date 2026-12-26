@@ -12,8 +12,13 @@ step() { echo; echo "${bold}==> $*${reset}"; }
 # and it is held back this run. Backup of the old script: update-all.bak-before-picker
 ignore_repo=(); ignore_aur=(); fp_pick=(); fp_skip=()
 step "Checking for updates"
+# Listed in install order: system packages (core ones on top), AUR, Flatpak.
+core='^(linux(-lts|-zen|-hardened)?|nvidia(-open|-lts|-utils)?(-dkms)?|systemd|glibc|mesa|[a-z]+-ucode)$'
 mapfile -t list < <(
-	checkupdates 2>/dev/null | awk '{print "repo     " $0}'
+	checkupdates 2>/dev/null | awk -v core="$core" '
+		$1 ~ core {print "repo     " $0 "  (core, restart after)"; next}
+		{rest[++n] = "repo     " $0}
+		END {for (i = 1; i <= n; i++) print rest[i]}'
 	command -v yay >/dev/null && yay -Qua 2>/dev/null | awk '{print "AUR      " $0}'
 	command -v flatpak >/dev/null && flatpak remote-ls --updates --columns=application,version 2>/dev/null |
 		awk -F'\t' 'NF {print "flatpak  " $1 " -> " ($2 == "" ? "new" : $2)}'
@@ -21,7 +26,8 @@ mapfile -t list < <(
 if [ ${#list[@]} -eq 0 ]; then
 	echo "No package updates pending."
 elif command -v gum >/dev/null; then
-	echo "${#list[@]} updates pending."
+	echo "${#list[@]} updates pending, in the order they install:"
+	printf '%s\n' "${list[@]}" | nl -w3 -s'. '
 	mode=$(gum choose --header "How do you want to update?" "Update everything" "Choose what to update" "Cancel") || mode=Cancel
 	if [ "$mode" = Cancel ]; then echo "Nothing was updated."; read -rp "Press Enter to close"; exit 0; fi
 	if [ "$mode" = "Choose what to update" ]; then

@@ -84,7 +84,7 @@
 	background-color: rgba(255, 255, 255, 0.07);
 }
 .arch-updates-card:hover, .arch-updates-card:focus { background-color: rgba(255, 255, 255, 0.15); }
-.arch-updates-row { width: 17em; padding: 0; }
+.arch-updates-row { width: 17em; padding: 8px 10px; border-radius: 12px; }
 .arch-updates-row:hover, .arch-updates-row:focus { background-color: rgba(255, 255, 255, 0.15); }
 .arch-updates-card-box { spacing: 10px; }
 .arch-updates-card-name { font-weight: bold; }
