@@ -5,7 +5,7 @@
 
 /usr/bin/checkupdates 2>/dev/null
 
-command -v yay >/dev/null && yay -Qua 2>/dev/null
+command -v yay >/dev/null && yay -Qua 2>/dev/null | sed 's/$/ [aur]/'
 
 flatpak remote-ls --updates --columns=application,version 2>/dev/null |
 	awk -F'\t' 'NF { v = ($2 == "" ? "new" : $2); print $1 " [flatpak] -> " v }'

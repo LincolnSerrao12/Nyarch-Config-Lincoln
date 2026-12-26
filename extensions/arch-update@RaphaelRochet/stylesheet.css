@@ -73,3 +73,21 @@
 	vertical-align: baseline;
 }
 
+
+/* Update grid */
+.arch-updates-summary { font-weight: bold; padding-bottom: 6px; }
+.arch-updates-restart { font-size: 85%; color: #f6c453; padding-bottom: 6px; }
+.arch-updates-card {
+	width: 17em;
+	padding: 8px 10px;
+	border-radius: 12px;
+	background-color: rgba(255, 255, 255, 0.07);
+}
+.arch-updates-card:hover, .arch-updates-card:focus { background-color: rgba(255, 255, 255, 0.15); }
+.arch-updates-card-box { spacing: 10px; }
+.arch-updates-card-name { font-weight: bold; }
+.arch-updates-card-version { font-size: 80%; }
+.arch-updates-card-source { font-size: 70%; color: rgba(255, 255, 255, 0.6); }
+.arch-updates-pager { spacing: 14px; padding-top: 10px; }
+.arch-updates-page-button { padding: 4px 12px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.1); }
+.arch-updates-page-button:hover, .arch-updates-page-button:focus { background-color: rgba(255, 255, 255, 0.2); }

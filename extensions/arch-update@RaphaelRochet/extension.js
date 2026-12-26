@@ -32,6 +32,8 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import {Extension, gettext as _, ngettext as __} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {buildGrid} from './grid.js';
+
 /* RegExp to tell what's an update */
 /* I am very loose on this, may make it easier to port to other distros */
 const RE_UpdateLine = /^(.+)\s+(\S+)\s+->\s+(.+)$/;
@@ -51,7 +53,6 @@ let MANAGER_CMD        = "";
 let PACMAN_DIR         = "/var/lib/pacman/local";
 let STRIP_VERSIONS     = false;
 let STRIP_VERSIONS_N   = true;
-let AUTO_EXPAND_LIST   = 0;
 let DISABLE_PARSING    = false;
 let PACKAGE_INFO_CMD   = "xdg-open https://www.archlinux.org/packages/%2$s/%3$s/%1$s";
 let LINKIFY_MENU       = true;
@@ -245,7 +246,6 @@ class ArchUpdateIndicator extends Button {
 		PACMAN_DIR = this._settings.get_string('pacman-dir');
 		STRIP_VERSIONS = this._settings.get_boolean('strip-versions');
 		STRIP_VERSIONS_N = this._settings.get_boolean('strip-versions-in-notification');
-		AUTO_EXPAND_LIST = this._settings.get_int('auto-expand-list');
 		PACKAGE_INFO_CMD = this._settings.get_string('package-info-cmd');
 		LINKIFY_MENU = this._settings.get_boolean('linkify-menu');
 		SHOW_TIMECHECKED = this._settings.get_boolean('show-timechecked');
@@ -334,7 +334,7 @@ class ArchUpdateIndicator extends Button {
 	}
 
 	_checkAutoExpandList() {
-		if (this.menu.isOpen && UPDATES_PENDING > 0 && UPDATES_PENDING <= AUTO_EXPAND_LIST) {
+		if (this.menu.isOpen && UPDATES_PENDING > 0) {
 			this.menuExpander.setSubmenuShown(true);
 		} else {
 			this.menuExpander.setSubmenuShown(false);
@@ -467,37 +467,15 @@ class ArchUpdateIndicator extends Button {
 			this.menuExpander.label.set_text(label);
 			this.menuExpander.visible = true;
 			if (enabled && this._updateList.length > 0) {
-				this.menuExpanderContainer.destroy_all_children();
-				this._updateList.forEach( item => {
-					if(DISABLE_PARSING) {
-						var menutext = item;
-						if (STRIP_VERSIONS) {
-							var chunks = menutext.split(" ",2);
-							menutext = chunks[0];
-						}
+				if (DISABLE_PARSING) {
+					this.menuExpanderContainer.destroy_all_children();
+					this._updateList.forEach( item => {
+						let menutext = STRIP_VERSIONS ? item.split(" ",2)[0] : item;
 						this.menuExpanderContainer.add_child( this._createPackageLabel(menutext) );
-					} else {
-						let matches = item.match(RE_UpdateLine);
-						if (matches == null) {
-							// Not an update
-							this.menuExpanderContainer.add_child( new St.Label({ text: item, style_class: 'arch-updates-update-title' }) );
-						} else {
-							let hBox = new St.BoxLayout({ style_class: 'arch-updates-update-line' });
-							hBox.add_child( this._createPackageLabel(matches[1]) );
-							if (!STRIP_VERSIONS) {
-								hBox.add_child( new St.Label({
-									text: matches[2] + " → ",
-									y_expand: true,
-									y_align: Clutter.ActorAlign.CENTER,
-									style_class: 'arch-updates-update-version-from' }) );
-								hBox.add_child( new St.Label({
-									text: matches[3],
-									style_class: 'arch-updates-update-version-to' }) );
-							}
-							this.menuExpanderContainer.add_child( hBox );
-						}
-					}
-				} );
+					} );
+				} else {
+					buildGrid( this.menuExpanderContainer, this._updateList, PACMAN_DIR, this._openInfo.bind(this) );
+				}
 			}
 		}
 		// 'Update now' visibility is linked so let's save a few lines and set it here
@@ -534,6 +512,19 @@ class ArchUpdateIndicator extends Button {
 				x_expand: true,
 				style_class: 'arch-updates-update-name'
 			});
+		}
+	}
+
+	_openInfo(item) {
+		const pages = {
+			flatpak: 'https://flathub.org/apps/',
+			aur: 'https://aur.archlinux.org/packages/',
+		};
+		if (pages[item.source]) {
+			this.menu.close();
+			Util.spawn(['xdg-open', pages[item.source] + item.id]);
+		} else if (PACKAGE_INFO_CMD) {
+			this._packageInfo(item.id);
 		}
 	}
 
