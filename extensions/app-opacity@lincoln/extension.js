@@ -560,7 +560,8 @@ export default class AppOpacity extends Extension {
     }
 
     _osd(label, fraction) {
-        const icon = Gio.ThemedIcon.new('weather-clear-night-symbolic');
+        // Own checkerboard icon, so it is not mistaken for Night Light or dark mode.
+        const icon = Gio.icon_new_for_string(`${this.path}/icons/app-opacity-symbolic.svg`);
         const osd = Main.osdWindowManager;
         if (osd.showAll)
             osd.showAll(icon, label, fraction, 1);
