@@ -17,6 +17,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 //    stay fully opaque, the way kitty's background_opacity works.
 //  - GTK 4 / libadwaita apps: the same, but only pixels of exactly the window background
 //    colour (from gtk.css) turn see-through, so pictures and dim text stay solid.
+//  - Brave and Chrome: the same for the tab strip and toolbar, whose colours are read from
+//    the window itself, so any browser theme works. Web pages stay solid.
 //  - top bar menus, including ArcMenu (Super key): with one open, the same shortcuts change
 //    the background of all of them.
 //  - anything else has no known background colour and is left solid: fading the whole
@@ -36,6 +38,9 @@ const MENU_STYLE = /\s*background-color: [^;]*\/\* app-opacity \*\/;/g;
 // used when gtk.css does not set one.
 const GTK_DEFAULT = 75;
 const ADWAITA_BG = '#222226';
+const BROWSERS = /^(com\.brave\.Browser|com\.google\.Chrome(Dev)?|google-chrome(-unstable)?|brave-browser|chromium)\.desktop$/;
+// A pixel of bare tab strip and one of bare toolbar, from the window's top left corner.
+const BROWSER_SAMPLES = [[60, 3], [3, 60]];
 // GTK menus, popovers and tooltips (separate popup windows, which Blur my Shell does not
 // reach): a blurred, slightly darkened copy of what is behind them, so text stays readable
 // at the 10% background. Shell menus and the dock are blurred by Blur my Shell itself.
@@ -90,6 +95,44 @@ const MatchEffect = GObject.registerClass(
 class MatchEffect extends ColorKeyEffect {
     vfunc_get_static_snippet() {
         return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, KEY_DECL, MATCH_CODE);
+    }
+});
+
+// Like MATCH_CODE, with the two key colours picked out of the window's own picture.
+const BROWSER_DECL = 'uniform vec2 strip;\nuniform vec2 bar;\nuniform float level;\n';
+const BROWSER_CODE = `
+vec4 c = cogl_color_out;
+if (c.a > 0.0) {
+    vec3 p = c.rgb / c.a;
+    float m = 0.0;
+    vec4 k[2];
+    k[0] = texture2D(cogl_sampler0, strip);
+    k[1] = texture2D(cogl_sampler0, bar);
+    for (int i = 0; i < 2; i++) {
+        vec3 d = abs(p - k[i].rgb / max(k[i].a, 1e-4));
+        m = max(m, 1.0 - smoothstep(0.006, 0.016, max(d.r, max(d.g, d.b))));
+    }
+    cogl_color_out = c * (1.0 - m * (1.0 - level));
+}
+`;
+
+const BrowserEffect = GObject.registerClass(
+class BrowserEffect extends Clutter.ShaderEffect {
+    vfunc_get_static_snippet() {
+        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, BROWSER_DECL, BROWSER_CODE);
+    }
+
+    setup(_rgb, level, win) {
+        const f = win.get_frame_rect();
+        const b = win.get_buffer_rect();
+        ['strip', 'bar'].forEach((name, i) => {
+            const [x, y] = BROWSER_SAMPLES[i];
+            this.set_uniform_float(name, 2,
+                [(f.x - b.x + x) / b.width, (f.y - b.y + y) / b.height]);
+        });
+        // Full screen has no toolbar: the samples would land on the video.
+        this.set_uniform_float('level', 1, [win.is_fullscreen() ? 1 : level / 100]);
+        this.queue_repaint();
     }
 });
 
@@ -175,6 +218,8 @@ export default class AppOpacity extends Extension {
 
     // {rgb, Effect} for apps whose background colour is known, else null.
     _keyColor(win) {
+        if (BROWSERS.test(this._appKey(win)))
+            return {rgb: null, Effect: BrowserEffect};
         const rgb = parseHex(this._keyColors[this._appKey(win)]);
         return rgb ? {rgb, Effect: ColorKeyEffect} : this._gtkKey(win);
     }
@@ -216,7 +261,8 @@ export default class AppOpacity extends Extension {
     _default(win) {
         if (this._isKitty(win))
             return this._settings.get_int('kitty-default');
-        return this._keyColor(win)?.Effect === MatchEffect ? GTK_DEFAULT : 100;
+        const effect = this._keyColor(win)?.Effect;
+        return effect === MatchEffect || effect === BrowserEffect ? GTK_DEFAULT : 100;
     }
 
     _level(win) {
@@ -234,8 +280,13 @@ export default class AppOpacity extends Extension {
                 return;
             const key = this._keyColor(win);
             if (key)
-                this._keyChild(child, key, this._level(win));
+                this._keyChild(child, key, this._level(win), win);
         }, this);
+        // The browser's sample points depend on the window's size.
+        if (BROWSERS.test(this._appKey(win))) {
+            win.connectObject('size-changed',
+                () => this._apply(win, this._level(win), 1), this);
+        }
         const level = this._level(win);
         if (level !== this._default(win) || (!this._isKitty(win) && level !== 100))
             this._apply(win, level, isNew ? 12 : 1);
@@ -444,7 +495,7 @@ export default class AppOpacity extends Extension {
 
     }
 
-    _keyChild(child, key, level) {
+    _keyChild(child, key, level, win) {
         let effect = child.get_effect(KEY_EFFECT);
         if (!key || level >= 100) {
             if (effect)
@@ -455,7 +506,7 @@ export default class AppOpacity extends Extension {
             effect = new key.Effect();
             child.add_effect_with_name(KEY_EFFECT, effect);
         }
-        effect.setup(key.rgb, level);
+        effect.setup(key.rgb, level, win);
     }
 
     _setColorKey(actor, key, level) {
@@ -463,7 +514,7 @@ export default class AppOpacity extends Extension {
             return;
         for (const child of actor.get_children()) {
             if (child.name !== BMS_BLUR_ACTOR)
-                this._keyChild(child, key, level);
+                this._keyChild(child, key, level, actor.meta_window);
         }
         // The effect renders the window offscreen and keeps that copy. When the app
         // redraws only part of itself (VS Code resizing its terminal), repaint the whole
