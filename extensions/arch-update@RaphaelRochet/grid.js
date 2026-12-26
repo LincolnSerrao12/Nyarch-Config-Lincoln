@@ -63,7 +63,7 @@ function card(item, onClicked) {
         'arch-updates-card-version'));
     text.add_child(label(SOURCES[item.source], 'arch-updates-card-source'));
     box.add_child(text);
-    const button = new St.Button({child: box, style_class: 'arch-updates-card',
+    const button = new St.Button({child: box, style_class: item.icon ? 'arch-updates-card' : 'arch-updates-row',
         can_focus: true, x_expand: true});
     button.connect('clicked', () => onClicked(item));
     return button;
