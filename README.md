@@ -56,7 +56,7 @@ These depend on your accounts or hardware, so no script can do them for you.
 - **Power BI:** sign in with your own Microsoft account. For MySQL reports, run `pbi-linux connector install mysql --accept-license`.
 - **Phone:** pair it in the GSConnect extension settings.
 - **Shell:** to use zsh, run `chsh -s "$(command -v zsh)"`.
-- **Live wallpaper and lock screen:** pick your own videos in the Hanabi and Live Lockscreen settings.
+- **Live wallpaper and lock screen:** download the videos from the [wallpapers release](https://github.com/LincolnSerrao12/Nyarch-Config-Lincoln/releases/tag/wallpapers) into `~/Desktop/Wallpapers`, then select them in the Hanabi and Live Lockscreen settings.
 - **Monitors and audio:** set them in Settings if the dock or sound lands on the wrong device.
 - **Fan curves and keyboard lighting:** only applied on a TUF Gaming F15. Other models set their own in ROG Control Center.
 - **Apps:** sign in to Steam, browsers, chat apps and so on.
