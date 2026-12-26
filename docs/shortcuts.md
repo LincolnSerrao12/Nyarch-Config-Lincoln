@@ -1,3 +1,5 @@
+[Home](../README.md) · [Install](install.md) · [Extras](extras.md) · [Shortcuts](shortcuts.md) · [KDE](kde.md) · [Troubleshooting](troubleshooting.md)
+
 # Keyboard shortcuts
 
 | Keys | Action |
