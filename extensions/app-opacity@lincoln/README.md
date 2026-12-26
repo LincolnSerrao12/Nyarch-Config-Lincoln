@@ -9,6 +9,7 @@ the focused app's transparency. The level is saved per app in gsettings `levels`
 | kitty | `kitty @ set-background-opacity` over remote control | opaque |
 | apps in `key-colors` (VS Code) | colour-key shader (`ColorKeyEffect`) | opaque |
 | GTK 4 / libadwaita apps | shader on the `window_bg_color` pixels only, default 75% | opaque |
+| Claude desktop | shader on the sidebar and page colours read from the window, default 75% | opaque |
 | everything else | left solid | opaque |
 
 ## Change 2026-12-01 (late night): radius 20 blur everywhere

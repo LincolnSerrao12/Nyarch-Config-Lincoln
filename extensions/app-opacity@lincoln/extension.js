@@ -19,6 +19,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 //    colour (from gtk.css) turn see-through, so pictures and dim text stay solid.
 //  - Brave and Chrome: the same for the tab strip and toolbar, whose colours are read from
 //    the window itself, so any browser theme works. Web pages stay solid.
+//  - Claude desktop: the same for its sidebar and main background, light or dark.
 //  - top bar menus, including ArcMenu (Super key): with one open, the same shortcuts change
 //    the background of all of them.
 //  - anything else has no known background colour and is left solid: fading the whole
@@ -41,6 +42,9 @@ const ADWAITA_BG = '#222226';
 const BROWSERS = /^(com\.brave\.Browser|com\.google\.Chrome(Dev)?|google-chrome(-unstable)?|brave-browser|chromium)\.desktop$/;
 // A pixel of bare tab strip and one of bare toolbar, from the window's top left corner.
 const BROWSER_SAMPLES = [[60, 3], [3, 60]];
+const CLAUDE = 'com.anthropic.Claude.desktop';
+// Bare sidebar (left edge) and bare page (right edge, clear of the scrollbar), mid-height.
+const claudeSamples = f => [[3, f.height / 2], [f.width - 24, f.height / 2]];
 // GTK menus, popovers and tooltips (separate popup windows, which Blur my Shell does not
 // reach): a blurred, slightly darkened copy of what is behind them, so text stays readable
 // at the 10% background. Shell menus and the dock are blurred by Blur my Shell itself.
@@ -125,14 +129,22 @@ class BrowserEffect extends Clutter.ShaderEffect {
     setup(_rgb, level, win) {
         const f = win.get_frame_rect();
         const b = win.get_buffer_rect();
+        const points = this.samples?.(f) ?? BROWSER_SAMPLES;
         ['strip', 'bar'].forEach((name, i) => {
-            const [x, y] = BROWSER_SAMPLES[i];
+            const [x, y] = points[i];
             this.set_uniform_float(name, 2,
                 [(f.x - b.x + x) / b.width, (f.y - b.y + y) / b.height]);
         });
         // Full screen has no toolbar: the samples would land on the video.
-        this.set_uniform_float('level', 1, [win.is_fullscreen() ? 1 : level / 100]);
+        this.set_uniform_float('level', 1, [!this.samples && win.is_fullscreen() ? 1 : level / 100]);
         this.queue_repaint();
+    }
+});
+
+const ClaudeEffect = GObject.registerClass(
+class ClaudeEffect extends BrowserEffect {
+    samples(f) {
+        return claudeSamples(f);
     }
 });
 
@@ -220,6 +232,8 @@ export default class AppOpacity extends Extension {
     _keyColor(win) {
         if (BROWSERS.test(this._appKey(win)))
             return {rgb: null, Effect: BrowserEffect};
+        if (this._appKey(win) === CLAUDE)
+            return {rgb: null, Effect: ClaudeEffect};
         const rgb = parseHex(this._keyColors[this._appKey(win)]);
         return rgb ? {rgb, Effect: ColorKeyEffect} : this._gtkKey(win);
     }
@@ -262,7 +276,7 @@ export default class AppOpacity extends Extension {
         if (this._isKitty(win))
             return this._settings.get_int('kitty-default');
         const effect = this._keyColor(win)?.Effect;
-        return effect === MatchEffect || effect === BrowserEffect ? GTK_DEFAULT : 100;
+        return [MatchEffect, BrowserEffect, ClaudeEffect].includes(effect) ? GTK_DEFAULT : 100;
     }
 
     _level(win) {
@@ -282,8 +296,8 @@ export default class AppOpacity extends Extension {
             if (key)
                 this._keyChild(child, key, this._level(win), win);
         }, this);
-        // The browser's sample points depend on the window's size.
-        if (BROWSERS.test(this._appKey(win))) {
+        // Sample points depend on the window's size.
+        if (BROWSERS.test(this._appKey(win)) || this._appKey(win) === CLAUDE) {
             win.connectObject('size-changed',
                 () => this._apply(win, this._level(win), 1), this);
         }
