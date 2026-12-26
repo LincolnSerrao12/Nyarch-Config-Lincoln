@@ -117,3 +117,4 @@ Text was unreadable over light windows at 10%. GTK and Shell menus are now 0.70 
 
 ## Change 2026-12-26: top bar menus are adjustable
 Open any top bar menu and press Ctrl+Alt+= / Ctrl+Alt+- (up to fully opaque), Ctrl+Alt+0 for the default. All top bar menus follow, and only the background changes.
+The ArcMenu (Super key) menu is included and keeps its own colour.

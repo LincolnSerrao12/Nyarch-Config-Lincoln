@@ -17,7 +17,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 //    stay fully opaque, the way kitty's background_opacity works.
 //  - GTK 4 / libadwaita apps: the same, but only pixels of exactly the window background
 //    colour (from gtk.css) turn see-through, so pictures and dim text stay solid.
-//  - top bar menus: with one open, the same shortcuts change the background of all of them.
+//  - top bar menus, including ArcMenu (Super key): with one open, the same shortcuts change
+//    the background of all of them.
 //  - anything else has no known background colour and is left solid: fading the whole
 //    window would fade its text.
 
@@ -30,7 +31,6 @@ const GTK_IMPORT = '@import url("transparent-menus.css"); /* app-opacity@lincoln
 const KEY_EFFECT = 'app-opacity-colorkey';
 // All top bar menus share one level, saved in the levels setting under this name.
 const TOP_BAR = 'shell:top-bar';
-const MENU_BG = '54, 54, 58'; // same colour as stylesheet.css
 const MENU_STYLE = /\s*background-color: [^;]*\/\* app-opacity \*\/;/g;
 // GTK 4 / libadwaita apps: default background opacity (percent), and the background colour
 // used when gtk.css does not set one.
@@ -346,7 +346,9 @@ export default class AppOpacity extends Extension {
     }
 
     _panelMenus() {
-        return Object.values(Main.panel.statusArea).map(item => item.menu).filter(m => m?.box);
+        // ArcMenu keeps its menu in arcMenu, not menu.
+        return Object.values(Main.panel.statusArea)
+            .map(item => item?.arcMenu ?? item?.menu).filter(m => m?.box);
     }
 
     _watchMenus() {
@@ -365,11 +367,15 @@ export default class AppOpacity extends Extension {
         const old = menu.box.get_style() ?? '';
         let style = old.replace(MENU_STYLE, '');
         if (level !== undefined) {
+            // Each menu keeps its own theme colour: read it without our override.
+            if (style !== old)
+                menu.box.set_style(style || null);
+            const {red, green, blue} = menu.box.get_theme_node().get_background_color();
             if (style.trim() && !style.trimEnd().endsWith(';'))
                 style += ';';
-            style += ` background-color: rgba(${MENU_BG}, ${level / 100}) /* app-opacity */;`;
+            style += ` background-color: rgba(${red}, ${green}, ${blue}, ${level / 100}) /* app-opacity */;`;
         }
-        if (style !== old)
+        if (style !== (menu.box.get_style() ?? ''))
             menu.box.set_style(style || null);
     }
 
