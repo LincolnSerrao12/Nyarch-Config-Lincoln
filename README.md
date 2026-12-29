@@ -10,6 +10,7 @@
 
 - **See-through backgrounds, solid text** in kitty, VS Code, GNOME apps, Brave, Chrome and menus. You pick how see-through.
 - **Live wallpaper and video lock screen.** The wallpaper pauses while certain games run.
+- **Wallpaper controls on the desktop menu:** right-click to pause, play, or go to the next or previous wallpaper.
 - **Colours that follow your wallpaper**, with blur, rounded corners, and window open and close effects.
 
 ### Desktop

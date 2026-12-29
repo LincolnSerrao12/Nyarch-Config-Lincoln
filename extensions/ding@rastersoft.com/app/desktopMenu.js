@@ -98,7 +98,31 @@ export var DesktopMenu = class extends MenuHelper.MenuHelper {
         );
     }
 
+    _callHanabi(method) {
+        // Live wallpaper controls, exported on GNOME Shell by the Hanabi extension.
+        return Gio.DBus.session.call_sync(
+            'org.gnome.Shell', '/io/github/jeffshee/HanabiControl',
+            'io.github.jeffshee.HanabiControl', method,
+            null, null, Gio.DBusCallFlags.NONE, 500, null);
+    }
+
+    _addWallpaperSection(menuContainer) {
+        let playing;
+        try {
+            [playing] = this._callHanabi('IsPlaying').deepUnpack();
+        } catch (e) {
+            return; // Hanabi is not enabled
+        }
+        const section = this._newSection(menuContainer);
+        this._newMenuElement(playing ? _('Pause Wallpaper') : _('Play Wallpaper'), 'wallpaper-toggle', section);
+        this._newMenuElement(_('Next Wallpaper'), 'wallpaper-next', section);
+        this._newMenuElement(_('Previous Wallpaper'), 'wallpaper-previous', section);
+    }
+
     _addActions() {
+        this._addNewAction('wallpaper-toggle', null, () => this._callHanabi('TogglePlay'));
+        this._addNewAction('wallpaper-next', null, () => this._callHanabi('Next'));
+        this._addNewAction('wallpaper-previous', null, () => this._callHanabi('Previous'));
         this._addNewAction('changeDesktopIconSettings', null, Prefs.showPreferences);
         this._addNewAction('new-folder', ['<Control><Shift>n'], () => this._desktopManager.doNewFolder());
         this._addNewAction('create-template', null, this._newDocument.bind(this), 's');
@@ -190,6 +214,7 @@ export var DesktopMenu = class extends MenuHelper.MenuHelper {
 
     _createDesktopBackgroundMenu() {
         const menuContainer = new Gio.Menu();
+        this._addWallpaperSection(menuContainer);
         let section = this._newSection(menuContainer);
         this._newMenuElement(_('New Folder'), 'new-folder', section);
 
