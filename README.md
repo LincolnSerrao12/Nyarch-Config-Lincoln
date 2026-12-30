@@ -1,6 +1,6 @@
 # Quartz-NyArch
 
-**Turn your existing Arch-based system into Quartz-NyArch,** a ready-made GNOME desktop with see-through apps with solid text, live wallpapers, a smarter dock and one-click updates. No ISO or reinstall needed: one script sets it up and backs up your old settings first.
+**Turn your existing Arch-based system into Quartz-NyArch,** a ready-made GNOME desktop: see-through apps with solid text, live wallpapers, a smarter dock and one-click updates. No ISO or reinstall needed: one script sets it up and backs up your old settings first.
 
 [Features](#features) · [Install](#install) · [How to use it](#how-to-use-it) · [Manual](#manual)
 
