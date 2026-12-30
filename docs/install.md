@@ -4,7 +4,7 @@
 
 ## Before you start
 
-- Made for **Nyarch / Arch with GNOME 51**. On KDE, read [KDE users](kde.md) first.
+- Made for **Arch-based systems, including Nyarch, with GNOME 51**. On KDE, read [KDE users](kde.md) first.
 - The installer replaces your GNOME settings, `.zshrc` and several app configs with mine. It saves yours first.
 - AUR packages need `yay` or `paru`.
 - My settings use a US keyboard layout.
@@ -12,8 +12,8 @@
 ## 1. Run the installer
 
 ```bash
-git clone https://github.com/LincolnSerrao12/Nyarch-Config-Lincoln.git
-cd Nyarch-Config-Lincoln
+git clone https://github.com/LincolnSerrao12/Quartz-NyArch.git
+cd Quartz-NyArch
 ./install.sh --dry-run   # shows what would happen, changes nothing
 ./install.sh
 ```
@@ -38,7 +38,7 @@ These depend on your accounts or hardware, so no script can do them for you.
 - **Power BI:** sign in with your own Microsoft account. For MySQL reports, run `pbi-linux connector install mysql --accept-license`.
 - **Phone:** pair it in the GSConnect extension settings.
 - **Shell:** to use zsh, run `chsh -s "$(command -v zsh)"`.
-- **Live wallpaper and lock screen:** download the videos from the [wallpapers release](https://github.com/LincolnSerrao12/Nyarch-Config-Lincoln/releases/tag/wallpapers) into `~/Desktop/Wallpapers`, then select them in the Hanabi and Live Lockscreen settings.
+- **Live wallpaper and lock screen:** download the videos from the [wallpapers release](https://github.com/LincolnSerrao12/Quartz-NyArch/releases/tag/wallpapers) into `~/Desktop/Wallpapers`, then select them in the Hanabi and Live Lockscreen settings.
 - **Monitors and audio:** set them in Settings if the dock or sound lands on the wrong device.
 - **Fan curves and keyboard lighting:** only applied on a TUF Gaming F15. Other models set their own in ROG Control Center.
 - **Apps:** sign in to Steam, browsers, chat apps and so on.

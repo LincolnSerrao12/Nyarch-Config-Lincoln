@@ -1,6 +1,6 @@
-# Nyarch-Config-Lincoln
+# Quartz-NyArch
 
-**A ready-made GNOME desktop for Nyarch and Arch:** see-through apps with solid text, live wallpapers, a smarter dock and one-click updates. One script sets it up and backs up your old settings first.
+**Turn your existing Arch-based system into Quartz-NyArch,** a ready-made GNOME desktop with see-through apps with solid text, live wallpapers, a smarter dock and one-click updates. No ISO or reinstall needed: one script sets it up and backs up your old settings first.
 
 [Features](#features) · [Install](#install) · [How to use it](#how-to-use-it) · [Manual](#manual)
 
@@ -35,13 +35,13 @@
 ## Install
 
 > [!IMPORTANT]
-> Made for **Nyarch / Arch with GNOME 51**. The installer replaces your GNOME settings and app configs with mine (it saves yours first). AUR packages need `yay` or `paru`. On KDE, don't run it; see [KDE users](docs/kde.md).
+> Made for **Arch-based systems, including Nyarch, with GNOME 51**. The installer replaces your GNOME settings and app configs with mine (it saves yours first). AUR packages need `yay` or `paru`. On KDE, don't run it; see [KDE users](docs/kde.md).
 
 **1. Download**
 
 ```bash
-git clone https://github.com/LincolnSerrao12/Nyarch-Config-Lincoln.git
-cd Nyarch-Config-Lincoln
+git clone https://github.com/LincolnSerrao12/Quartz-NyArch.git
+cd Quartz-NyArch
 ```
 
 **2. Preview.** This changes nothing:

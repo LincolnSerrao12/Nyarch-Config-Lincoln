@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nyarch-Config-Lincoln installer. Run on a fresh Nyarch install:  ./install.sh [--dry-run] [--no-packages] [--no-terminal] [--boot] [--memory] [--asus] [--apps]
+# Quartz-NyArch installer. Run on an existing Arch-based system with GNOME:  ./install.sh [--dry-run] [--no-packages] [--no-terminal] [--boot] [--memory] [--asus] [--apps]
 set -uo pipefail
 cd "$(dirname "$0")"
 
