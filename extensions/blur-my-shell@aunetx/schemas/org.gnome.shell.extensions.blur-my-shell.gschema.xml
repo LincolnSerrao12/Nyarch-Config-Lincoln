@@ -448,7 +448,8 @@
         <!-- OVERRIDE BACKGROUND DYNAMICALLY MODE -->
         <key type="i" name="override-background-dynamically-mode">
             <default>1</default>
-            <summary>Enum to select the override mode (0 Blur on Window Proximity, 1 Background on Window Proximity). Requires "override-background-dynamically" to be enabled.</summary>
+            <range min="0" max="2"/>
+            <summary>Enum to select the override mode (0 Blur on Window Proximity, 1 Background on Window Proximity, 2 Transparent, Background on Window Proximity). Requires "override-background-dynamically" to be enabled.</summary>
         </key>
         <!-- GRADIENT PANEL -->
         <key type="b" name="gradient-panel">
@@ -515,10 +516,14 @@
             <default>true</default>
             <summary>Boolean, whether to override the background or not</summary>
         </key>
+        <key type="b" name="show-border">
+            <default>true</default>
+            <summary>Show a border around the dash when overriding its background</summary>
+        </key>
         <!-- STYLE DASH TO DOCK -->
         <key type="i" name="style-dash-to-dock">
-            <default>3</default>
-            <summary>Enum to select the style of dash to dock (0 transparent, 1 light, 2 dark, 3 automatic)</summary>
+            <default>2</default>
+            <summary>Enum to select the style of dash to dock (0 light, 1 dark, 2 automatic)</summary>
         </key>
         <!-- UNBLUR IN OVERVIEW -->
         <key type="b" name="unblur-in-overview">
@@ -599,6 +604,11 @@
         <key type="b" name="dynamic-opacity">
             <default>true</default>
             <summary>Whether or not to make the focused window opaque</summary>
+        </key>
+        <!-- OPAQUE WHEN ABOVE -->
+        <key type="b" name="opaque-when-above">
+            <default>false</default>
+            <summary>Whether or not to keep applications opaque while they are always on top</summary>
         </key>
         <!-- BLUR ON OVERVIEW -->
         <key type="b" name="blur-on-overview">
@@ -900,10 +910,18 @@
             <default>false</default>
             <summary>Boolean, whether to preserve the shell theme's popup control styling</summary>
         </key>
+        <key type="b" name="show-border">
+            <default>true</default>
+            <summary>Show borders around popups when overriding their background</summary>
+        </key>
+        <key type="b" name="show-shadow">
+            <default>true</default>
+            <summary>Show shadows around popups when overriding their background</summary>
+        </key>
         <!-- STYLE POPUP -->
         <key type="i" name="style-popup">
-            <default>3</default>
-            <summary>Enum to select the style of popup surfaces (0 transparent, 1 light, 2 dark, 3 automatic)</summary>
+            <default>2</default>
+            <summary>Enum to select the style of popup surfaces (0 light, 1 dark, 2 automatic)</summary>
         </key>
         <!-- BLUR BEHIND DIALOGS -->
         <key type="b" name="blur-behind-dialogs">

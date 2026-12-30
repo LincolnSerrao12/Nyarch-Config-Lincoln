@@ -129,6 +129,17 @@ export function connect_component_settings(extension) {
         ))
     );
 
+    const update_static_dock = () => {
+        if (dash.enabled && dash.is_static)
+            dash.update_pipeline();
+    };
+    connect(settings, 'PIPELINES', update_static_dock);
+    connect(settings.panel, 'STATIC_BLUR', update_static_dock);
+    for (const component of [settings.panel, settings.overview]) {
+        for (const key of ['BLUR', ...PIPELINE_SETTINGS])
+            connect(component, key, update_static_dock);
+    }
+
     connect_toggle(extension, settings.dash_to_dock, dash);
     connect(settings.dash_to_dock, 'STATIC_BLUR', when_enabled(
         dash,
@@ -140,7 +151,7 @@ export function connect_component_settings(extension) {
             () => dash.update_pipeline()
         ))
     );
-    ['OVERRIDE_BACKGROUND', 'STYLE_DASH_TO_DOCK'].forEach(property =>
+    ['OVERRIDE_BACKGROUND', 'SHOW_BORDER', 'STYLE_DASH_TO_DOCK'].forEach(property =>
         connect(settings.dash_to_dock, property, when_enabled(
             dash,
             () => dash.update_background()
@@ -175,6 +186,12 @@ export function connect_component_settings(extension) {
     connect(settings.applications, 'DYNAMIC_OPACITY', when_enabled(
         applications,
         () => applications.init_dynamic_opacity()
+    ));
+    connect(settings.applications, 'OPAQUE_WHEN_ABOVE', when_enabled(
+        applications,
+        () => applications.meta_windows.forEach(
+            meta_window => applications.check_blur(meta_window)
+        )
     ));
     connect(settings.applications, 'BLUR_ON_OVERVIEW', when_enabled(
         applications,
