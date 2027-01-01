@@ -22,8 +22,14 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 //  - Claude desktop: the same for its sidebar and main background, light or dark.
 //  - top bar menus, including ArcMenu (Super key): with one open, the same shortcuts change
 //    the background of all of them.
-//  - anything else has no known background colour and is left solid: fading the whole
-//    window would fade its text.
+//  - other Flatpak apps (Discord, Telegram, OBS...): the background colours found at the
+//    left and right edge of the window. Full screen stays solid. RustDesk is left out:
+//    its window shows another screen.
+//  - ZapZap (WhatsApp) also: the message bubbles, which do not reach the window's edges.
+//  - instaCache (Instagram): the page colour at the window edges, and the panels and bubbles,
+//    which are fixed steps lighter than it (the page colour itself changes with the post).
+//  - every other app (GTK 3, Qt, Wine...): the same edge colours. Full screen stays solid,
+//    and so do mpv (video), RustDesk and the desktop icons window.
 
 const BMS_BLUR_ACTOR = 'bms-application-blurred-widget';
 const DOCK_UUID = 'dash-to-dock@micxgx.gmail.com';
@@ -43,6 +49,10 @@ const BROWSERS = /^(com\.brave\.Browser|com\.google\.Chrome(Dev)?|google-chrome(
 // A pixel of bare tab strip and one of bare toolbar, from the window's top left corner.
 const BROWSER_SAMPLES = [[60, 3], [3, 60]];
 const CLAUDE = 'com.anthropic.Claude.desktop';
+const ZAPZAP = 'com.rtosta.zapzap';
+const INSTACACHE = 'instacache.desktop';
+const SOLID = new Set(['com.rustdesk.RustDesk.desktop', 'rustdesk.desktop', 'mpv.desktop']);
+const DESKTOP_ICONS = 'com.rastersoft.ding';
 // Bare sidebar (left edge) and bare page (right edge, clear of the scrollbar), mid-height.
 const claudeSamples = f => [[3, f.height / 2], [f.width - 24, f.height / 2]];
 // GTK menus, popovers and tooltips (separate popup windows, which Blur my Shell does not
@@ -136,7 +146,8 @@ class BrowserEffect extends Clutter.ShaderEffect {
                 [(f.x - b.x + x) / b.width, (f.y - b.y + y) / b.height]);
         });
         // Full screen has no toolbar: the samples would land on the video.
-        this.set_uniform_float('level', 1, [!this.samples && win.is_fullscreen() ? 1 : level / 100]);
+        const solid = win.is_fullscreen() && (!this.samples || this.solidFullscreen);
+        this.set_uniform_float('level', 1, [solid ? 1 : level / 100]);
         this.queue_repaint();
     }
 });
@@ -145,6 +156,49 @@ const ClaudeEffect = GObject.registerClass(
 class ClaudeEffect extends BrowserEffect {
     samples(f) {
         return claudeSamples(f);
+    }
+});
+
+const FlatpakEffect = GObject.registerClass(
+class FlatpakEffect extends ClaudeEffect {
+    get solidFullscreen() {
+        return true;
+    }
+});
+
+// WhatsApp Web's dark theme bubbles: received (#242626) and sent (#144d37).
+const ZAPZAP_CODE = BROWSER_CODE.replace('    cogl_color_out =', `    vec3 in_ = abs(p - vec3(36.0, 38.0, 38.0) / 255.0);
+    vec3 out_ = abs(p - vec3(20.0, 77.0, 55.0) / 255.0);
+    m = max(m, 1.0 - smoothstep(0.006, 0.016, max(in_.r, max(in_.g, in_.b))));
+    m = max(m, 1.0 - smoothstep(0.006, 0.016, max(out_.r, max(out_.g, out_.b))));
+    cogl_color_out =`);
+
+const ZapZapEffect = GObject.registerClass(
+class ZapZapEffect extends FlatpakEffect {
+    vfunc_get_static_snippet() {
+        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, BROWSER_DECL, ZAPZAP_CODE);
+    }
+});
+
+// instaCache's panels and message bubbles: the page colour plus 13, 20 or 28 on each channel.
+const INSTACACHE_CODE = BROWSER_CODE.replace(
+    '        m = max(m, 1.0 - smoothstep(0.006, 0.016, max(d.r, max(d.g, d.b))));\n',
+    `        m = max(m, 1.0 - smoothstep(0.006, 0.016, max(d.r, max(d.g, d.b))));
+        vec3 base = k[i].rgb / max(k[i].a, 1e-4);
+        float steps[3];
+        steps[0] = 13.0;
+        steps[1] = 20.0;
+        steps[2] = 28.0;
+        for (int j = 0; j < 3; j++) {
+            vec3 e = abs(p - base - vec3(steps[j] / 255.0));
+            m = max(m, 1.0 - smoothstep(0.006, 0.016, max(e.r, max(e.g, e.b))));
+        }
+`);
+
+const InstaCacheEffect = GObject.registerClass(
+class InstaCacheEffect extends FlatpakEffect {
+    vfunc_get_static_snippet() {
+        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, BROWSER_DECL, INSTACACHE_CODE);
     }
 });
 
@@ -230,12 +284,29 @@ export default class AppOpacity extends Extension {
 
     // {rgb, Effect} for apps whose background colour is known, else null.
     _keyColor(win) {
+        if (SOLID.has(this._appKey(win)) || win.get_gtk_application_id() === DESKTOP_ICONS)
+            return null;
         if (BROWSERS.test(this._appKey(win)))
             return {rgb: null, Effect: BrowserEffect};
         if (this._appKey(win) === CLAUDE)
             return {rgb: null, Effect: ClaudeEffect};
+        if (this._appKey(win) === INSTACACHE)
+            return {rgb: null, Effect: InstaCacheEffect};
         const rgb = parseHex(this._keyColors[this._appKey(win)]);
-        return rgb ? {rgb, Effect: ColorKeyEffect} : this._gtkKey(win);
+        if (rgb)
+            return {rgb, Effect: ColorKeyEffect};
+        return this._flatpakKey(win) ?? this._gtkKey(win) ??
+            {rgb: null, Effect: FlatpakEffect};
+    }
+
+    // Flatpak apps that do not use libadwaita ignore gtk.css colours (Electron may load GTK 4
+    // anyway), so theirs are read from the window.
+    _flatpakKey(win) {
+        const id = win.get_sandboxed_app_id();
+        if (!id || this._appKey(win) !== `${id}.desktop` ||
+            this._read(`/proc/${win.get_pid()}/maps`).includes('libadwaita-1.so'))
+            return null;
+        return {rgb: null, Effect: id === ZAPZAP ? ZapZapEffect : FlatpakEffect};
     }
 
     // Read once per process: an app keeps the colours gtk.css had when it started.
@@ -276,7 +347,8 @@ export default class AppOpacity extends Extension {
         if (this._isKitty(win))
             return this._settings.get_int('kitty-default');
         const effect = this._keyColor(win)?.Effect;
-        return [MatchEffect, BrowserEffect, ClaudeEffect].includes(effect) ? GTK_DEFAULT : 100;
+        return [MatchEffect, BrowserEffect, ClaudeEffect, FlatpakEffect, ZapZapEffect,
+            InstaCacheEffect].includes(effect) ? GTK_DEFAULT : 100;
     }
 
     _level(win) {
@@ -297,7 +369,7 @@ export default class AppOpacity extends Extension {
                 this._keyChild(child, key, this._level(win), win);
         }, this);
         // Sample points depend on the window's size.
-        if (BROWSERS.test(this._appKey(win)) || this._appKey(win) === CLAUDE) {
+        if (this._keyColor(win)?.rgb === null) {
             win.connectObject('size-changed',
                 () => this._apply(win, this._level(win), 1), this);
         }

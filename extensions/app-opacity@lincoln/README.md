@@ -10,7 +10,10 @@ the focused app's transparency. The level is saved per app in gsettings `levels`
 | apps in `key-colors` (VS Code) | colour-key shader (`ColorKeyEffect`) | opaque |
 | GTK 4 / libadwaita apps | shader on the `window_bg_color` pixels only, default 75% | opaque |
 | Claude desktop | shader on the sidebar and page colours read from the window, default 75% | opaque |
-| everything else | left solid | opaque |
+| instaCache | shader on the page colour at the window edges and its lighter panel and bubble shades, default 75% | opaque |
+| other Flatpak apps (not RustDesk) | shader on the colours at the left and right window edge, default 75% | opaque |
+| every other app (GTK 3, Qt, Wine) | shader on the colours at the left and right window edge, default 75%, solid when full screen | opaque |
+| mpv, RustDesk, desktop icons | left solid | opaque |
 
 ## Change 2026-12-01 (late night): radius 20 blur everywhere
 Top bar, overview, Shell menus/popups (quick settings, calendar, notifications, OSDs), app folders
