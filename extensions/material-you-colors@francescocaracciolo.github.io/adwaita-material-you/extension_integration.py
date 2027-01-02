@@ -228,6 +228,14 @@ def apply_theme(accent_color_applied = False):
     scheme = "light" if not is_dark else "dark"
     base_preset = map_colors(color_mappings[variant][scheme], base_presets[scheme], theme["schemes"][scheme].props)
 
+    # Keep the stock GNOME blue when "blue" is the picked accent color
+    if get_setting("accent-color", "org.gnome.desktop.interface") == "blue":
+        base_preset["variables"].update({
+            "accent_color": "#78aeed" if is_dark else "#1c71d8",
+            "accent_bg_color": "#3584e4",
+            "accent_fg_color": "#ffffff",
+        })
+
     threading.Thread(target=apply_gtk_theme, args=(base_preset, )).start()
     threading.Thread(target=apply_gnome_theme, args=(base_preset, is_dark,)).start() 
     if enable_arcmenu_theming:
